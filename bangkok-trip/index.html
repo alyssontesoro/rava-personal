@@ -362,6 +362,13 @@ details.pb-day{padding:0}
 details.pb-day .pb-list{padding:0 8px 8px!important}
 .backplan{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 14px 0 12px;margin:0 0 8px;border-radius:999px;border:1px solid var(--accent);background:var(--accent-soft);color:var(--accent);font-weight:700;font-size:.88rem;cursor:pointer}
 .pk-more{width:100%;min-height:44px;margin-top:10px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--accent);font-weight:700;font-size:.86rem;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;padding:4px 10px}
+@media (max-width:899.98px){
+  .deck:not(.planmode){pointer-events:auto}
+  .deck:not(.planmode)>.card{height:min(54vh,470px);scroll-snap-stop:always;display:flex;flex-direction:column;text-align:left}
+  .deck:not(.planmode)>.card>.art{flex:0 0 auto}
+  .deck:not(.planmode)>.card>.pad{flex:1 0 auto}
+  .deck:not(.planmode)>.card>.pad>.nav{margin-top:auto}
+}
 </style>
 </head>
 <body>
@@ -418,6 +425,11 @@ const P = {
   floating:{n:'Damnoen Saduak and Maeklong markets',s:'the floating market',ll:[13.5186,99.9594],q:'Damnoen Saduak Floating Market'},
   ayutthaya:{n:'Ayutthaya',s:'Ayutthaya',ll:[14.3532,100.5689],q:'Ayutthaya Historical Park'}
 };
+Object.assign(P,{
+  nid:{n:"Auntie Nid's Thai milk tea",s:"Auntie Nid's",ll:[13.7527,100.4995],q:'Auntie Nid Coffee Shop Mahannop Road Sao Chingcha Bangkok'},
+  pathum:{n:'Wat Pathum Wanaram',s:'Wat Pathum Wanaram',ll:[13.7459,100.5367],q:'Wat Pathum Wanaram Bangkok'},
+  ekkamai:{n:'Eastern Bus Terminal (Ekkamai)',s:'Ekkamai',ll:[13.7196,100.5848],q:'Eastern Bus Terminal Ekkamai Bangkok'}
+});
 /* A way to get somewhere: m chip, g Google Maps mode, d detail, t time and cost, pick = recommended (why), add = added by Claude, not in the printed plan, last = last resort */
 const DAYS = [
  {id:'fri-1',dow:'Fri',d:1,date:'Fri 1 Jan',title:'Arrive, then ICONSIAM',
@@ -692,6 +704,119 @@ const DAYS = [
     tip(sun,'Budget, per person',['Jim Thompson House: 250 baht, or 150 baht for ages 10 to 21.','Erawan Shrine: free.','Chinatown and back: about 120 baht by MRT and BTS by my estimate, or a Grab split four ways.','About 370 baht each before food.']);
   }
 })();
+/* Replan of 2 Jan: near temples Sat, markets Sun, Pattaya Mon, Safari World Tue */
+(()=>{
+  const D={};DAYS.forEach(d=>D[d.id]=d);
+  const old={};DAYS.forEach(d=>d.stops.forEach(s=>{if(s.p&&(!old[s.p]||old[s.p].opt&&!s.opt))old[s.p]=s}));
+  const T=(p,o)=>Object.assign({},old[p],{opt:false,flag:null,back:null},o||{});
+  const O=(p,o)=>Object.assign({},old[p],{opt:true,flag:null},o||{});
+  const rest=(t,h,note)=>({t,h,note});
+  const anyTip=h=>{for(const d of DAYS){const t=(d.tips||[]).find(x=>x.h===h);if(t)return t}};
+  const muvmi=anyTip('MuvMi electric tuk-tuk'),temple=anyTip('Temple-day tips');
+  const BOAT='Khlong Saen Saep boat from Pratunam Pier, beside the hotel, to Panfa Leelard, the last stop';
+  let d=D['fri-1'];d.stops=d.stops.filter(s=>s.p!=='icon');
+
+  d=D['sat-2'];
+  d.title='Milk tea auntie, two temples, then near the hotel';
+  d.sum='The viral milk tea, Wat Arun and Wat Pho before the heat, a rest, then the temple and shrine beside the malls. Tired? Keep only the afternoon cards.';
+  d.open=false;
+  d.route=['home','nid','watarun','watpho','home','pathum','erawan','cworld','home'];
+  d.tips=[
+   {h:'Timeline',items:['08:00 leave by canal boat.','08:40 to 09:20 Auntie Nid\'s milk tea and the Giant Swing.','09:45 to 10:45 Wat Arun.','11:00 to 12:30 Wat Pho.','12:30 to 14:00 lunch and a massage.','14:30 to 16:15 rest at the hotel.','16:30 to 17:30 Wat Pathum Wanaram and Erawan Shrine.','17:40 dinner at CentralWorld, then walk home.']},
+   {h:'Budget, per person',items:['Canal boat: 16 to 26 baht.','Milk tea: about 40 baht.','MuvMi and two ferry crossings: about 30 to 90 baht.','Wat Arun 200 baht, Wat Pho 300 baht.','Car home, split four ways: about 30 to 40 baht.','Wat Pathum Wanaram and Erawan Shrine: free.','About 650 to 700 baht each before food and the massage.']},
+   {h:'More one-of-a-kind things',items:['Pak Khlong Talat flower market: a 10-minute walk south of Wat Pho. Free, and guides say it trades around the clock.','Muay Thai at Rajadamnern Stadium: guides call it a must-do. I did not confirm fight nights or prices.','A longtail boat through the Thonburi canals. I found no price.','A Thai cooking class that starts in a wet market.','Talat Noi: lanes of street art near Chinatown.']}
+  ].concat([muvmi,temple].filter(Boolean));
+  d.stops=[
+   {t:'08:00 leave · 08:40 to 09:20',p:'nid',h:'Auntie Nid\'s Thai milk tea',from:'home',note:'The viral milk tea auntie, about 40 baht. Listed as open 06:00 to 15:00, so go in the morning. The Giant Swing and Wat Suthat are 3 minutes away.',ways:[
+     {m:'Canal boat',g:'transit',d:BOAT+'. Then walk about 1 km down Dinso Road to Mahannop Road, or book a MuvMi',t:'about 35 min · 16 to 26 baht',pick:'No road traffic, and the pier is beside the hotel.'},
+     {m:'Grab',g:'driving',d:'Door to door. Saturday morning roads are light',t:'about 20 min'}]},
+   T('watarun',{t:'09:45 to 10:45',from:'nid',note:'Go first, while it is cooler: the climb has no shade. 200 baht. The view is back over the river and the palace.',ways:[
+     {m:'MuvMi + ferry',g:'driving',d:'MuvMi tuk-tuk to Tha Tien pier, about 1.8 km and a reported 15 to 75 baht. Then the cross-river ferry, 5 to 7 baht',t:'about 20 min',pick:'Too far to walk in the sun, and the ferry lands at the temple gate.'},
+     {m:'Grab',g:'driving',d:'To Tha Tien pier, then the ferry across',t:'about 20 min'},
+     {m:'Walk + ferry',g:'walking',d:'South past the Giant Swing to Tha Tien pier, about 1.8 km, then the ferry',t:'about 30 min · 5 to 7 baht'}]}),
+   T('watpho',{t:'11:00 to 12:30',from:'watarun',note:'The 46-metre reclining Buddha, 300 baht. If you do one temple today, make it this one.',ways:[
+     {m:'Ferry',g:'transit',d:'Back across to Tha Tien pier. Wat Pho is across the road from the pier',t:'about 10 min · 5 to 7 baht',pick:'The only sensible way across.'}]}),
+   rest('12:30 to 14:00','Lunch and a Thai massage','Eat near Tha Tien pier, then a massage at the Wat Pho school. These are the hottest hours, so spend them indoors. Ask about pork before you order.'),
+   {t:'14:30 to 16:15',p:'home',h:'Rest at the hotel',from:'watpho',note:'Shower, nap, cool off.',ways:[
+     {m:'Grab',g:'driving',d:'From the Wat Pho gate on Maha Rat Road. Split four ways it costs about the same each as the boat',t:'about 30 to 45 min',pick:'Door to door after a hot morning.'},
+     {m:'Canal boat',g:'transit',d:'MuvMi to Panfa Leelard pier, about 2 km and a reported 15 to 75 baht. Then the canal boat to Pratunam Pier, 16 to 26 baht. Saturday boats stop around 19:00',t:'about 40 min'},
+     {m:'Bus',g:'transit',d:'Bus 60 toward Pratunam',t:'about 55 min'}]},
+   {t:'16:30 to 17:00',p:'pathum',h:'Wat Pathum Wanaram',from:'home',note:'A quiet garden temple squeezed between Siam Paragon and CentralWorld. Free. Temples usually close around 18:00, so do not leave it late.',ways:[
+     {m:'Walk',g:'walking',d:'South to CentralWorld, then west along Rama I Road, about 1.5 km',t:'about 20 min · free',pick:'Close enough to skip transport.'},
+     {m:'BTS',g:'transit',d:'One stop, Ratchathewi to Siam, then a 5-minute walk. About 17 baht by my estimate',t:'about 12 min'}]},
+   T('erawan',{t:'17:10 to 17:30',from:'pathum',note:'Ten minutes at the busy street-corner shrine, often with dancers. Free.',ways:[
+     {m:'Walk',g:'walking',d:'East along Rama I Road or the skywalk above it, about 500 m',t:'about 7 min · free',pick:'Shaded and short.'}]}),
+   {t:'17:40 to 19:30',p:'cworld',h:'Dinner at CentralWorld',from:'erawan',note:'Air-con and food halls across the road from the shrine. Walk home when you are done, about 12 minutes.',ways:[
+     {m:'Walk',g:'walking',d:'Across the Ratchaprasong junction by the skywalk',t:'about 3 min · free',pick:'Next door.'}]},
+   O('saket',{t:'Optional, 08:15, at the boat pier',from:'home',note:'The canal boat ends at the foot of the Golden Mount. About 300 steps to a golden chedi and a view over the old town. Add 45 minutes before the milk tea.',ways:[
+     {m:'Canal boat',g:'transit',d:BOAT+'. The Golden Mount is beside the pier',t:'about 20 min · 16 to 26 baht',pick:'The boat stops at its door.'}],back:null}),
+   O('palace',{t:'Optional: adds 2 hours and 500 baht',from:'home',note:'Only if you want the palace itself. 500 baht, opens about 08:30, strict dress code, the biggest crowds. Go there first, then Wat Pho next door.'}),
+   O('thipsamai',{t:'Optional, evening',from:'saket'}),
+   O('khaosan',{t:'Optional, evening',from:'thipsamai'})
+  ];
+
+  d=D['sun-3'];
+  d.title='Pasalubong and markets';
+  d.sum='Chatuchak at opening, a rest, Platinum Mall by the hotel, then Jodd Fairs night market.';
+  d.open=true;
+  d.route=['home','chatuchak','home','platinum','home','jodd','home'];
+  d.tips=[
+   {h:'Timeline',items:['08:30 leave the hotel.','09:00 to 12:30 Chatuchak and lunch.','13:00 to 15:30 rest and drop the bags.','15:45 to 17:30 Platinum Mall and Pratunam Market.','18:00 leave.','18:30 to 21:00 Jodd Fairs.','Early night: Pattaya leaves at 06:30 tomorrow.']},
+   {h:'Budget, per person',items:['No entry fees today.','Trains to Chatuchak and back: 86 baht.','Jodd Fairs and back: about 120 baht.','About 210 baht on transport. Shopping and food are the real spend.']},
+   {h:'Pasalubong tips',items:['Chatuchak opens on Saturday and Sunday only, so this is the day for it.','Chatuchak is cash and bargaining. Arrive by 9 am, before the heat.','Pratunam Market\'s wholesale stalls trade from about 5 am to mid-morning. The low price usually needs about 3 pieces.','Wednesday morning is a second chance for Pratunam Market, before the flight.']}];
+  d.stops=[
+   T('chatuchak',{t:'08:30 leave · 09:00 to 12:30',from:'home'}),
+   T('home',{t:'13:00 to 15:30',h:'Rest at the hotel',from:'chatuchak',note:'Drop the shopping, shower, nap.',ways:[{m:'BTS',g:'transit',d:'Sukhumvit Line, Mo Chit to Ratchathewi, direct',t:'40 min · 43 baht',pick:'Direct and air-conditioned.'},{m:'Grab',g:'driving',d:'Last resort',t:'up to 1 hr',last:1}]}),
+   T('platinum',{t:'15:45 to 17:30',from:'home',note:'Bags, clothes and luggage, like Divisoria with air-con. Pratunam Market is beside it.'}),
+   T('jodd',{t:'18:00 leave · 18:30 to 21:00',from:'home'}),
+   O('union',{t:'Optional, 12:30',from:'chatuchak'}),
+   O('mahanakhon',{t:'Or a sunset view, in place of Platinum Mall',from:'home'}),
+   O('yaowarat',{t:'Or, in place of Jodd Fairs',from:'home',note:'The street-food strip, at its best after dark with the neon signs on. Much of the food here is pork, so ask before you order.'}),
+   O('ongang',{t:'Optional, 8 minutes from Chinatown',from:'yaowarat'}),
+   O('t21',{t:'Or, in place of Jodd Fairs',from:'home'})
+  ];
+
+  d=D['mon-4'];
+  d.title='Pattaya day trip';
+  d.sum='An early car to the Sanctuary of Truth, lunch, the beach or the viewpoint, and back by evening.';
+  d.open=true;
+  d.route=['home','ekkamai'];
+  d.tips=[
+   {h:'Timeline',items:['06:30 leave the hotel.','09:00 to 11:30 Sanctuary of Truth.','11:30 to 13:00 lunch.','13:00 to 16:00 the beach and the viewpoint.','16:30 leave Pattaya.','About 19:00 to 19:30 back at the hotel.']},
+   {h:'Budget, per person',items:['Car both ways, split four: about 600 to 900 baht, plus tolls.','Or coach and BTS both ways: about 400 baht.','Sanctuary of Truth: about 500 baht.','About 1,100 to 1,400 baht each by car, before food.']},
+   {h:'Keep it to one anchor',items:['Guides say the Sanctuary of Truth plus Koh Larn island in one day is intense. Pick one.','Nong Nooch Garden needs half a day or more. Skip it on a day trip.','On weekends and holidays the road adds 30 to 60 minutes, by one guide.']}];
+  d.stops=[
+   {t:'06:30 leave · 09:00 to 11:30',p:'pattaya',h:'Sanctuary of Truth, Pattaya',from:'home',note:'The carved all-wood temple by the sea, about 500 baht. It opens at 08:00. Guides say to arrive early, before the tour groups.',ways:[
+     {m:'Grab',g:'driving',d:'Door to door by motorway. Guides quote 1,200 to 2,200 baht a car, plus tolls. Split four ways',t:'about 2 hr',pick:'About 1.5 hours quicker each way than the coach, for roughly 150 to 250 baht more each.'},
+     {m:'BTS + coach',g:'transit',d:'BTS Ratchathewi to Ekkamai, then the Roong Reuang coach from the Eastern Bus Terminal beside the station. Hourly, 144 to 155 baht. It ends at North Pattaya bus station: take a Bolt or a songthaew for the last 3 km',t:'about 3.5 hr · about 200 baht'}],
+    back:[
+     {m:'Grab',g:'driving',d:'Book by 16:30. Monday evening traffic builds as you reach Bangkok',t:'about 2 to 2.5 hr',pick:'Door to door after a long day.'},
+     {m:'Coach + BTS',g:'transit',d:'Hourly coach from North Pattaya bus station to Ekkamai. Sources give the last one between 21:00 and 22:00, so be on one by 18:00',t:'about 3 hr · about 200 baht'}]},
+   rest('11:30 to 13:00','Lunch in Pattaya','I did not find a confirmed halal restaurant near the Sanctuary. Search "halal" in Google Maps, or eat seafood or vegetarian and ask about pork. South Pattaya has Indian and Middle Eastern restaurants, from my own knowledge, not checked.'),
+   rest('13:00 to 16:00','The beach and the viewpoint','Walk Pattaya Beach Road, then go up to the Pattaya viewpoint for the bay and the city sign. Both free. Koh Larn island is the other choice: ferry 30 to 40 baht each way, last boat back about 17:30 to 18:00.'),
+   rest('16:30','Head back to Bangkok','Leave by 16:30. Eat near the hotel and sleep early: Safari World is tomorrow.'),
+   O('ayutthaya',{t:'Or, in place of Pattaya',from:'home'}),
+   O('floating',{t:'Or, in place of Pattaya',from:'home'})
+  ];
+
+  d=D['tue-5'];
+  d.title='Safari World';
+  d.sum='The drive-through Safari Park and the Marine Park shows, with lunch inside. Back by early evening to pack.';
+  d.open=false;
+  d.route=['home','safari','home'];
+  d.tips=[
+   {h:'Timeline',items:['08:00 leave the hotel.','09:00 Safari Park drive-through.','10:15 orangutan show.','11:00 elephant show.','11:30 to 13:00 buffet lunch.','13:30 dolphin show, then giraffe feeding.','16:30 the Safari Park closes. Book the car home before then.','Evening: a massage, a last Thai meal, pack.']},
+   {h:'Tickets',items:['Counter price: about 1,500 baht for both parks.','Online, the basic ticket starts at about US$24 on KKday and US$26 on Klook. Book the night before.','With the buffet lunch: about 1,130 to 2,000 baht, depending on the seller.','Check the show board at the gate. Show times can change and some overlap.']},
+   {h:'Budget, per person',items:['Ticket with lunch: about 1,130 to 2,000 baht.','Car both ways, split four: about 150 to 220 baht, plus tolls.','About 1,300 to 2,200 baht each.']}];
+  d.stops=[
+   T('safari',{t:'08:00 leave · 09:00 to 16:30',from:'home',note:'Both halves in one day: the Safari Park drive-through first, then the Marine Park shows. The Indian buffet runs about 11:00 to 14:00.',ways:[
+     {m:'Grab',g:'driving',d:'No train goes there. About 30 km by road, split four ways. Tolls are extra',t:'about 45 min to 1 hr, by my estimate',pick:'The only practical way.'}],
+    back:[{m:'Grab',g:'driving',d:'Book it before closing, while drivers are still around. Evening traffic into the city is slower',t:'about 1 hr or more',pick:'The only practical way.'}]}),
+   rest('Evening','A massage, a last Thai meal, then pack','Stay near the hotel tonight. The flight is tomorrow at 21:15.'),
+   O('icon',{t:'Only if you still have energy',from:'home',note:'Arrive by boat, eat at SookSiam, and stay for the fountain show. A lot after a full day out.'}),
+   O('asiatique',{t:'After ICONSIAM, optional',from:'icon'})
+  ];
+})();
 const REAL=DAYS.filter(d=>!d.near);
 
 const RIVER=[[13.8250,100.5080],[13.8120,100.5140],[13.7950,100.5150],[13.7800,100.5060],[13.7690,100.4965],[13.7620,100.4915],[13.7530,100.4882],[13.7450,100.4905],[13.7405,100.4940],[13.7385,100.4985],[13.7358,100.5060],[13.7322,100.5110],[13.7288,100.5128],[13.7250,100.5125],[13.7195,100.5130],[13.7100,100.5085],[13.7010,100.5010]];
@@ -731,6 +856,11 @@ const VIA={
 };
 VIA.mrtout=()=>VIA.mrthome().reverse();
 LEGS['chatuchak>home']=()=>LEGS['home>chatuchak']().reverse();
+LEGS['home>nid']=()=>[ll('home'),ll('pier'),...CANAL.slice().reverse(),ll('panfa'),ll('nid')];
+LEGS['home>saket']=()=>[ll('home'),ll('pier'),...CANAL.slice().reverse(),ll('panfa'),ll('saket')];
+LEGS['nid>watarun']=()=>[ll('nid'),ll('tien'),ll('watarun')];
+LEGS['watarun>watpho']=()=>[ll('watarun'),ll('tien'),ll('watpho')];
+LEGS['home>pattaya']=()=>[ll('home'),ll('ekkamai'),ll('pattaya')];
 /* Which travel option is showing for each stop: {back, i}. Starts on the best pick. */
 const waySel={};
 function wayState(d,i){const s=d.stops[i],k=d.id+'-'+i;if(!waySel[k]){const pi=(s.ways||[]).findIndex(w=>w.pick);waySel[k]={back:false,i:Math.max(0,pi)}}return waySel[k]}
@@ -777,11 +907,12 @@ function measure(){
   const c=deck.querySelector('.card.sel')||deck.querySelector('.card');
   const tb=tabs.getBoundingClientRect();
   if(wide.matches){const r=deck.getBoundingClientRect();pad.l=r.right+8;pad.t=20;pad.r=56;pad.b=20}
-  else{pad.l=0;pad.r=0;pad.t=tb.bottom+6;pad.b=c?Math.min(H*.62,Math.max(0,H-c.getBoundingClientRect().top+6)):0}
+  else{pad.l=0;pad.r=58;pad.t=tb.bottom+6;pad.b=c?Math.min(H*.62,Math.max(0,H-c.getBoundingClientRect().top+6)):0}
 }
 function fitTarget(){
   const all=pins(),nearby=all.filter(p=>!FAR.includes(p.p)||p.p==='dmk'&&!all.some(q=>q.opt&&FAR.includes(q.p)));
-  const pts=[P.home.ll,...(nearby.length?nearby:all).map(p=>P[p.p].ll)];
+  const keep=nearby.length||cur!=='all'&&day().route.length>1?nearby:all;
+  const pts=[P.home.ll,...keep.map(p=>P[p.p].ll)];
   if(cur!=='all')day().route.forEach(id=>pts.push(P[id].ll));
   return fitPts(pts,SMAX);
 }
@@ -1042,6 +1173,31 @@ function doHtml(p){const x=((p&&DO[p])||[]).concat((RICH[p]&&RICH[p].do)||[]);re
 const TIPS={"palace": ["Ignore anyone near the gate who says the palace is closed for a ceremony and offers a tuk-tuk elsewhere. It is a known scam. Arrive at opening to beat the heat and crowds. The dress code is enforced for men and women: no shorts, sleeveless tops, torn or tight trousers. Stalls nearby sell elephant pants and sarongs. The nearest MRT station is Sanam Chai.", "https://www.global-gallivanting.com/surviving-grand-palace-bangkok/", "Global Gallivanting"], "watpho": ["Guides recommend this order: Grand Palace first thing, walk south to Wat Pho mid-morning, then the ferry to Wat Arun in the early afternoon. They call it a full day, not a half day.", "https://www.inyourpocket.com/thailand/bangkok/articles/bangkoks-temples-a-practical-guide", "In Your Pocket"], "watarun": ["Take the cross-river ferry from Tha Tien pier, across from Wat Pho. One guide says the 200-baht ticket includes a small bottle of water.", "https://www.inyourpocket.com/thailand/bangkok/articles/bangkoks-temples-a-practical-guide", "In Your Pocket"], "chatuchak": ["Arrive at the 09:00 opening: sellers believe the first sale of the day is lucky, so prices are easier. The coconut ice cream is the one food guides single out, and social posts mention pandan waffles and a 100-baht shop for viral Thai products. MRT Kamphaeng Phet is reported to drop you closer to the stalls than Chatuchak Park. Bring cash and water, and watch for pickpockets.", "https://www.klook.com/blog/chatuchak-guide-bangkok", "Klook guide"], "yaowarat": ["The full line-up of stalls is out from about 18:30 to 22:30. Popular stalls mean 20 to 40 minute waits, so snack while you queue. Most stalls are cash only. Guides mention grilled seafood sticks with spicy dip and the Sweettime dessert stall.", "https://www.khaosanroad.com/articles/yaowarat-street-food-guide", "Khao San Road guide"], "icon": ["The free fountain show is listed at about 19:00 and again about 20:00, but times change for holidays, so check on the day. Weekends are crowded and guides suggest booking a restaurant ahead. Reviewers say the food floor, river view and show are worth the trip even if you do not shop.", "https://www.thaiholidayguide.com/attraction/iconsiam/", "Thai Holiday Guide"], "asiatique": ["Take the BTS and the free boat: a taxi can take 45 minutes to an hour in evening traffic. The Ferris wheel is about 60 metres tall. Guides say people stay for the food more than the shopping, which is mid-range.", "https://www.bring-you.info/en/asiatique-the-riverfront", "Bring You"], "ayutthaya": ["One guide says the 08:30 train is the fastest of the day, about 77 minutes. The station is not near the temples. Tuk-tuk drivers there quote around 600 to 800 baht for a full day, and another source says 1,200 to 2,000, so compare and haggle. Bicycles can be rented at the station. The temples named most often are Wat Mahathat, Wat Ratchaburana and Wat Phra Si Sanphet. Cover shoulders and knees.", "https://www.headout.com/blog/bangkok-to-ayutthaya-day-trip/", "Headout guide"], "pattaya": ["For the Sanctuary of Truth, travellers say to wear comfortable shoes because there is a lot of walking and no air conditioning, to cover your knees, and to check Klook, where tickets can be cheaper than at the gate. It is listed as open 08:00 to 18:00.", "https://therestlessbeans.com/sanctuary-of-truth-pattaya-worth-it/", "The Restless Beans"], "safari": ["Reviews are mixed. Fans name the giraffe feeding and the dolphin show. Critics say it is a long way from the city for what you get. Show times overlap, so check the schedule when you arrive and plan which ones to see.", "https://www.headout.com/blog/safari-world-bangkok/", "Headout guide"], "pier": ["It is cash only: board, then pay the conductor, and keep the small paper ticket in case you are asked again. Carry small notes. Avoid 07:00 to 10:00 and 17:00 to 19:00 when commuters pack the boats, and take boarding slowly, because the boats barely stop.", "https://trevallog.com/bangkok-river-boat-ferry", "Trevallog"]};
 function tipsHtml(p){const x=p&&TIPS[p];return x?`<p class="kv"><b>Tips found online</b>${esc(x[0])} <a class="src" target="_blank" rel="noopener" href="${esc(x[1])}">Source: ${esc(x[2])}</a></p>`:''}
 function bul(t){const s=String(t).replace(/([.!?])\s+(?=[A-Z0-9])/g,'$1\n').split('\n').filter(Boolean);return s.length>1?`<ul>${s.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:esc(t)}
+/* Places added on 2 Jan */
+Object.assign(EXTRA,{
+ nid:['The Thai name on listings, Pa Pak Daeng Kafae Boran, means "Auntie Red Lips, old-style coffee".','About 40 baht a cup in most posts. One video says 25.','TikTok creators call her Bangkok\'s most viral auntie. She works alone and decides how sweet your tea is. One post says she has sold tea for over 30 years, which I could not verify.'],
+ pathum:['King Rama IV had it built in 1857 beside his lotus-pond retreat.','Free.','Known as a quiet garden temple between two of the busiest malls. This is from my own knowledge, not checked today.']});
+EXTRA.pattaya[1]='Sanctuary of Truth about 500 baht. Coach from Ekkamai 144 to 155 baht each way.';
+Object.assign(HOURS,{
+ nid:['Listed as 06:00 to 15:00 in TikTok posts. The poster was not sure it opens every day.','The canal boat pier is about 1 km away. Saturday boats stop around 19:00.'],
+ pathum:['Daytime, roughly 07:00 to 18:00. Not confirmed.','A 15 to 20 minute walk from the hotel.'],
+ pattaya:['Sanctuary of Truth: opens 08:00, listed to 18:00.','Coaches back to Ekkamai leave hourly. Sources give the last one between 21:00 and 22:00. Be on one by 18:00.']});
+Object.assign(DO,{
+ nid:['Order the iced Thai milk tea and watch her pour it.','Walk 3 minutes east to the Giant Swing, the tall red teak frame in front of Wat Suthat.','Step into Wat Suthat for a quiet temple with few tour groups. Entry was about 100 baht when I last knew, not checked.'],
+ pathum:['Enter from Rama I Road, beside Siam Paragon.','See the murals in the main hall and the white chedi.','Sit in the garden for ten minutes of quiet between the malls.'],
+ pattaya:['Visit the Sanctuary of Truth, the carved all-wood temple.','Walk Pattaya Beach Road.','Go up to the Pattaya viewpoint for the bay and the city sign.']});
+Object.assign(RICH,{
+ nid:{trivia:['The Giant Swing was used in a Brahmin ceremony where men swung high to snatch a bag of coins. It was stopped in the 1930s after accidents.'],say:['Go early. One visitor arrived at 06:15 and was sixth in line.','It is very sweet, and she sets the sweetness herself.'],do:[]},
+ pathum:{trivia:[],say:[],do:[]}});
+Object.assign(SCORE,{
+ nid:[3.5,5,3,4,'A 40-baht stop that everyone films.'],
+ pathum:[2.5,4.5,5,3,'Free and quiet, two minutes from the malls.']});
+SRC.nid=['https://www.google.com/search?tbm=vid&q=Auntie%20Nid%20Thai%20milk%20tea%20Bangkok%20tiktok','TikTok videos'];
+SRC.ptday=['https://pattayapointer.com/guides/pattaya-1-day-layover-guide/','Pattaya Pointer'];
+BEST.nid=['Morning. It closes mid-afternoon and the line grows through the day.','nid'];
+BEST.pattaya=['Be at the Sanctuary of Truth near its 08:00 opening. Pick one anchor for the day.','ptday'];
+TIPS.nid=['Videos place the shop on Mahannop Road, near the Giant Swing. The pin on this map is approximate, so search the name in Google Maps when you are close.','https://www.google.com/search?tbm=vid&q=Auntie%20Nid%20Thai%20milk%20tea%20Bangkok%20tiktok','TikTok videos'];
+TEA.items.unshift('The viral auntie is Auntie Nid\'s coffee shop on Mahannop Road, near the Giant Swing. About 40 baht, mornings. It is on Sat 2.');
 function extra(p){
   const x=p&&EXTRA[p];if(!x)return '';
   const r=RICH[p]||{},t=TIPS[p],li=a=>`<ul>${a.map(i=>`<li>${esc(i)}</li>`).join('')}</ul>`,split=s=>String(s).replace(/([.!?])\s+(?=[A-Z0-9])/g,'$1\n').split('\n').filter(Boolean);
@@ -1065,8 +1221,9 @@ function notesBox(p,id){
     <div class="gn-row"><label class="gn-file" hidden><input type="file" id="photo-${id}" accept="image/*"><span>Add photo</span></label><button type="submit">Post</button></div>
     <p class="gn-msg fine" role="status"></p></form><p class="gn-off fine"></p></section>`;
 }
-const tone=(p,i)=>window.ART&&ART.tone?ART.tone(p,i):'warm';
-function photo(p,i){return window.ART?ART.svg(p||'rest',i):''}
+const ALIAS={nid:'rest',pathum:'erawan'};
+const tone=(p,i)=>window.ART&&ART.tone?ART.tone(ALIAS[p]||p,i):'warm';
+function photo(p,i){if(!window.ART)return '';const s=ART.svg(ALIAS[p]||p||'rest',i);return ALIAS[p]?s.replace(/aria-label="[^"]*"/,'aria-label="Illustration"'):s}
 function realPhoto(p){const ph=PHOTOS[p];return ph?`<details class="more"><summary>Photo</summary><figure><img src="${esc(ph.f)}" alt="${esc(P[p].n)}" loading="lazy"><figcaption>${esc(ph.c)}</figcaption></figure></details>`:''}
 const CHEV=d=>`<svg class="chev" viewBox="0 0 10 16" width="7" height="12" aria-hidden="true"><path d="${d?'M2 2l6 6-6 6':'M8 2 2 8l6 6'}" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 function navRow(d,i){
