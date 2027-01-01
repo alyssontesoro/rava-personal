@@ -221,7 +221,7 @@ details.more li{margin:4px 0}
 details.more .n{margin-left:6px;font-weight:600;color:var(--muted);font-size:.74rem;background:var(--soft);border-radius:999px;padding:1px 7px}
 details.more a.src{font-size:.78rem;font-weight:600}
 /* The card strip must never scroll or drag vertically on phones; hidden inputs stay inside their card */
-.card{position:relative;overscroll-behavior:contain}
+.card{position:relative;overscroll-behavior:auto contain}
 .gn-file{position:relative}
 @media (max-width:899.98px){.deck{overflow-y:hidden;overscroll-behavior-x:contain;touch-action:pan-x pan-y}}
 .art{display:block;width:100%;height:104px;border-radius:17px 17px 0 0}
@@ -314,6 +314,52 @@ details.more>summary,details.tips>summary{min-height:44px}
 .eat-l a.src{padding:6px 0}
 .eat-l a.src,.facts2 a.src{font-size:.78rem;font-weight:600}
 details.more .sec{margin:10px 0 6px}
+@media (max-width:899.98px){.deck.planmode .card{max-height:min(calc(100dvh - 104px),640px)}}
+.pk-stage{overflow:hidden;border-radius:16px;margin:8px -2px;padding:2px}
+.pk-card{position:relative;background:var(--card,var(--surface));border:1px solid var(--accent);border-radius:14px;touch-action:pan-x;-webkit-user-select:none;user-select:none;cursor:grab}
+.pk-card.drag{cursor:grabbing}
+.pk-card:focus-visible{outline:3px solid var(--accent);outline-offset:1px}
+.pk-card .art{height:84px;border-radius:13px 13px 0 0;pointer-events:none}
+.pk-in{padding:8px 12px 12px}
+.pk-in h4{margin:0 0 6px;font-size:1.08rem;font-family:var(--display)}
+.pk-f{margin:5px 0 0;font-size:.84rem}
+.pk-f b{font-size:.7rem;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);margin-right:4px}
+.pk-stamp{position:absolute;top:10px;padding:3px 10px;border-radius:8px;font-weight:800;font-size:.8rem;letter-spacing:.06em;text-transform:uppercase;opacity:0;transition:opacity .1s;background:#fff}
+.pk-stamp.yes{left:10px;color:#0f6b3f;border:2px solid #0f6b3f}
+.pk-stamp.no{right:10px;color:#8f2030;border:2px solid #8f2030}
+.pk-card.yes .pk-stamp.yes,.pk-card.no .pk-stamp.no{opacity:1}
+.pk-btns{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;margin:8px 0 6px}
+@media (max-height:640px){.pk-card .art{display:none}}
+.pk-btns button{min-height:46px;display:flex;align-items:center;justify-content:center;gap:6px;border-radius:12px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font-weight:700;font-size:.9rem;cursor:pointer;padding:0 12px}
+.pk-btns .yes{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.pk-btns button:disabled{opacity:.45;cursor:default}
+.pk-list{list-style:none;padding:0!important;display:flex;flex-direction:column;gap:4px}
+.pk-list li{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:6px;align-items:center;margin:0!important}
+.pk-list button,.pb-menu button{min-height:40px;padding:0 12px;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font-weight:600;font-size:.82rem;cursor:pointer}
+.pk-list button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.pb-actions{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+.pb-actions button{min-height:44px;padding:0 14px;border-radius:12px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font-weight:700;font-size:.88rem;cursor:pointer}
+.pb-actions button:disabled{opacity:.45;cursor:default}
+.pb-msg{margin:0 0 8px;font-size:.84rem;font-weight:600}
+.pb-text{display:block;width:100%;min-height:170px;font:inherit;font-size:.84rem;border:1px solid var(--line);border-radius:10px;padding:8px;background:var(--surface);color:var(--ink)}
+.pb-day{margin-top:10px;border:1px solid var(--line);border-radius:12px;padding:8px;background:var(--surface)}
+.pb-day h4{margin:0 2px 6px;font-size:.92rem;display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.pb-day h4 small{font-weight:500;color:var(--muted);font-size:.76rem}
+.pb-list{list-style:none;margin:0;padding:0!important;display:flex;flex-direction:column;gap:4px}
+.pb-chip{display:grid;grid-template-columns:34px minmax(0,1fr) auto;align-items:center;background:var(--soft);border-radius:10px;margin:0!important}
+.pb-grip{width:34px;min-height:48px;border:0;background:transparent;color:var(--muted);touch-action:none;cursor:grab;display:grid;place-items:center;padding:0}
+.pb-name{min-height:48px;display:grid;grid-template-columns:34px minmax(0,1fr);gap:6px;align-items:center;text-align:left;border:0;background:transparent;padding:4px 0;font-size:.9rem;cursor:pointer;color:var(--ink)}
+.pb-name small{display:block;color:var(--muted);font-size:.76rem}
+.pb-move{min-height:48px;padding:0 12px;border:0;background:transparent;color:var(--accent);font-weight:700;font-size:.82rem;cursor:pointer}
+.pb-menu{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px;padding:2px 8px 8px}
+.pb-km,.pb-empty{font-size:.78rem;color:var(--muted);margin:6px 2px 0}
+.pb-adv{list-style:none;margin:6px 0 0;padding:0!important}
+.pb-adv li.dk{display:block;white-space:normal;border-radius:8px;padding:5px 9px;margin:4px 0 0!important;font-size:.8rem}
+.pb-drop{height:48px;border:2px dashed var(--accent);border-radius:10px;list-style:none;margin:0!important}
+.pb-src{opacity:.35}
+.pb-ghost{position:fixed;z-index:50;pointer-events:none;list-style:none;margin:0;box-shadow:0 10px 26px rgba(0,0,0,.28);background:var(--soft);font-family:inherit}
+details.pb-day{padding:0}
+details.pb-day .pb-list{padding:0 8px 8px!important}
 </style>
 </head>
 <body>
@@ -1050,6 +1096,8 @@ deck.addEventListener('change',e=>{
   renderDeck();
 });
 function renderDeck(){
+  deck.classList.toggle('planmode',plan);
+  if(plan){renderPlan();return}
   if(cur==='all'){
     deck.innerHTML=`<article class="card tone-${tone('city',5)}" data-i="-1">${photo('city',5)}<div class="pad"><h2>Bangkok, the whole stay</h2><p class="when">Fri 1 to Wed 6 Jan 2027</p>
       <p class="sum">Pick a day above, or swipe through the days here. On the map, the number on each pin is the date.</p>${rateRow()}
@@ -1189,8 +1237,153 @@ deck.addEventListener('click',async e=>{
   b.disabled=true;
   try{await shared.db.collection('notes').doc(b.dataset.del).delete();if(b.dataset.img&&shared.assets)shared.assets.delete(b.dataset.img).catch(()=>{})}catch(err){b.disabled=false;b.textContent='Could not delete. Try again'}
 });
+/* Our plan: the group's own picks and day arrangement, kept on this phone. The recommended plan in DAYS is never changed. */
+let plan=false,pkHist=[],pbMsg='',pbText=false,pbReset=false;
+const PLACES=Object.keys(SCORE).filter(p=>P[p]).sort((a,b)=>worth(b)-worth(a));
+const REC=(()=>{const b={};REAL.forEach(d=>{b[d.id]=[];d.stops.forEach(s=>{if(s.p&&!s.opt&&SCORE[s.p]&&!b[d.id].includes(s.p))b[d.id].push(s.p)})});return b})();
+let PL=LS.get('bkk-trip-plan',null);
+if(!PL||typeof PL!=='object')PL={};
+if(!PL.v||typeof PL.v!=='object')PL.v={};
+Object.keys(PL.v).forEach(k=>{if(!SCORE[k]||(PL.v[k]!==1&&PL.v[k]!==-1))delete PL.v[k]});
+if(PL.b&&!(typeof PL.b==='object'&&REAL.every(d=>Array.isArray(PL.b[d.id])&&PL.b[d.id].every(p=>SCORE[p]&&P[p]))))PL.b=null;
+const savePlan=()=>LS.set('bkk-trip-plan',PL);
+const board=()=>PL.b||REC;
+const placed=p=>REAL.some(d=>board()[d.id].includes(p));
+const dayName=id=>{const d=REAL.find(x=>x.id===id);return d.dow+' '+d.d};
+const recDayOf=p=>REAL.find(d=>REC[d.id].includes(p));
+const ONLY={chatuchak:[['sat-2','sun-3'],'is open on Saturday and Sunday only'],ongang:[['fri-1','sat-2','sun-3'],'runs Friday to Sunday only'],safari:[['fri-1','sat-2','sun-3','tue-5','wed-6'],'is closed on Mondays']};
+function advice(id){
+  const ps=board()[id],out=[],far=ps.filter(p=>FAR.includes(p));
+  ps.forEach(p=>{if(ONLY[p]&&!ONLY[p][0].includes(id))out.push(P[p].n+' '+ONLY[p][1]+'.')});
+  if(far.length&&ps.length>1)out.push(P[far[0]].n+' takes a full day. Nothing else fits beside it.');
+  if(id==='fri-1'&&ps.length>1)out.push('Arrival day: only the evening is free, so one stop is enough.');
+  if(id==='wed-6'&&(far.length||ps.length>2))out.push('Flight day: leave the hotel by 18:00, so stay near the hotel.');
+  if(ps.length>=6)out.push(ps.length+' places is a heavy day. My fullest day has 5.');
+  return out;
+}
+function travelKm(id){const ps=board()[id];if(!ps.length)return 0;let km=0,a=P.home.ll;ps.forEach(p=>{km+=kmLL(a,P[p].ll);a=P[p].ll});return (km+kmLL(a,P.home.ll))*1.35}
+const GRIP='<svg viewBox="0 0 14 22" width="14" height="22" aria-hidden="true"><g fill="currentColor"><circle cx="4" cy="5" r="1.7"/><circle cx="10" cy="5" r="1.7"/><circle cx="4" cy="11" r="1.7"/><circle cx="10" cy="11" r="1.7"/><circle cx="4" cy="17" r="1.7"/><circle cx="10" cy="17" r="1.7"/></g></svg>';
+const ARW=up=>`<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="${up?'M12 19V6M6 11l6-6 6 6':'M12 5v13M6 13l6 6 6-6'}" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+function planChip(p,id){
+  const rd=recDayOf(p),v=PL.v[p],w=whereIs(p),n=[];
+  if(REC[id]){if(!rd)n.push('An extra, not in my plan');else if(!REC[id].includes(p))n.push('I suggested '+dayName(rd.id))}
+  else n.push(rd?'In my plan on '+dayName(rd.id):'An optional extra');
+  if(v===-1)n.push('You voted no');if(v===1&&id!=='tray')n.push('Liked');
+  return `<li class="pb-chip" data-p="${p}" data-from="${id}"><button type="button" class="pb-grip" aria-label="Drag ${esc(P[p].n)}">${GRIP}</button><button type="button" class="pb-name"${w?` data-go="${w.id}" data-stop="${w.i}"`:''}><b class="sc">${worth(p).toFixed(1)}</b><span>${esc(P[p].n)}<small>${esc(n.join(' · '))}</small></span></button><button type="button" class="pb-move" aria-expanded="false">Move</button></li>`;
+}
+function pickHtml(p){
+  const rd=recDayOf(p),w=whereIs(p),c=EXTRA[p]&&EXTRA[p][1];
+  return `<div class="pk-card tone-${tone(p)}" data-p="${p}" tabindex="0" role="group" aria-label="${esc(P[p].n)}. Swipe up to like it, down to skip it.">${photo(p)}<div class="pk-in"><h4>${esc(P[p].n)}</h4>${scoreLine(p)}
+    <p class="pk-f"><b>My plan</b> ${rd?esc(dayName(rd.id)):'An optional extra'+(w?', '+esc(w.tag.replace('Optional, ','')):'')}</p>
+    ${BEST[p]?`<p class="pk-f"><b>Best</b> ${esc(BEST[p][0])}</p>`:(HOURS[p]&&HOURS[p][0]?`<p class="pk-f"><b>Hours</b> ${esc(HOURS[p][0])}</p>`:'')}
+    ${c?`<p class="pk-f"><b>Cost</b> ${esc(c)}</p>`:''}</div><span class="pk-stamp yes">Like</span><span class="pk-stamp no">Not for us</span></div>`;
+}
+function planText(){
+  const b=board(),liked=PLACES.filter(p=>PL.v[p]===1&&!placed(p)),nos=PLACES.filter(p=>PL.v[p]===-1);
+  return ['Our Bangkok plan'].concat(REAL.map(d=>dayName(d.id)+': '+(b[d.id].map(p=>P[p].n).join(', ')||'free')),liked.length?['Liked, not placed: '+liked.map(p=>P[p].n).join(', ')]:[],nos.length?['Not for us: '+nos.map(p=>P[p].n).join(', ')]:[]).join('\n');
+}
+function renderPlan(){
+  const nx=PLACES.find(p=>PL.v[p]==null),left=PLACES.filter(p=>PL.v[p]==null).length,voted=PLACES.filter(p=>PL.v[p]!=null);
+  const tray=PLACES.filter(p=>PL.v[p]===1&&!placed(p)),more=PLACES.filter(p=>!placed(p)&&PL.v[p]!==1),b=board();
+  const sec=(id,title,sub,ps,extra)=>`<section class="pb-day" data-day="${id}"><h4>${esc(title)}<small>${esc(sub)}</small></h4><ul class="pb-list">${ps.map(p=>planChip(p,id)).join('')}</ul>${extra||''}</section>`;
+  deck.innerHTML=`<article class="card plan-pick tone-${nx?tone(nx):'green'}" data-i="-1"><div class="pad"><h3>Pick what you like</h3>
+    <p class="sum">${nx?`Swipe the card up to like it, down to skip it. ${left} of ${PLACES.length} left.`:`All ${PLACES.length} sorted. Swipe to the next card to arrange your days.`}</p>
+    <div class="pk-btns"><button type="button" class="no" data-vote="-1"${nx?` data-p="${nx}"`:' disabled'}>${ARW(0)}Not for us</button><button type="button" data-vote="undo"${pkHist.length?'':' disabled'}>Undo</button><button type="button" class="yes" data-vote="1"${nx?` data-p="${nx}"`:' disabled'}>${ARW(1)}Like</button></div>
+    ${nx?`<div class="pk-stage">${pickHtml(nx)}</div>`:''}
+    ${voted.length?`<details class="more"><summary>Your picks<span class="n">${voted.length}</span></summary><ul class="pk-list">${voted.map(p=>`<li><span>${esc(P[p].n)}</span><button type="button" data-vote="1" data-p="${p}" aria-pressed="${PL.v[p]===1}">Like</button><button type="button" data-vote="-1" data-p="${p}" aria-pressed="${PL.v[p]===-1}">No</button></li>`).join('')}</ul></details>`:''}
+    <p class="fine">Saved on this phone only. My recommended days stay as they are in the day tabs.</p></div></article>
+  <article class="card plan-board tone-sky" data-i="-1"><div class="pad"><h3>Arrange your days</h3>
+    <p class="sum">Drag a place by its handle, or tap Move. It starts as my plan, and each place keeps the day I suggested.</p>
+    <div class="pb-actions"><button type="button" data-plan="copy">Copy our plan</button><button type="button" data-plan="reset"${PL.b?'':' disabled'}>${pbReset?'Tap again to confirm':'Back to my plan'}</button></div>
+    ${pbMsg?`<p class="pb-msg" role="status">${esc(pbMsg)}</p>`:''}${pbText?`<textarea class="pb-text" readonly aria-label="Our plan as text">${esc(planText())}</textarea>`:''}
+    ${sec('tray','Liked, not placed yet',tray.length?tray.length+' to place':'',tray,tray.length?'':'<p class="pb-empty">Places you like that are not on a day show up here.</p>')}
+    ${REAL.map(d=>{const adv=advice(d.id),km=travelKm(d.id);return sec(d.id,dayName(d.id)+(d.id===todayId?' · today':''),b[d.id].length?b[d.id].length+(b[d.id].length>1?' places':' place'):'free',b[d.id],(km?`<p class="pb-km">About ${Math.round(km)} km of travel, hotel to hotel.</p>`:'<p class="pb-empty">Nothing planned. Drop a place here.</p>')+(adv.length?`<ul class="pb-adv">${adv.map(x=>`<li class="dk pork">${esc(x)}</li>`).join('')}</ul>`:''))}).join('')}
+    ${more.length?`<details class="more pb-day" data-day="more"><summary>Add another place<span class="n">${more.length}</span></summary><ul class="pb-list">${more.map(p=>planChip(p,'more')).join('')}</ul></details>`:''}
+  </div></article>`;
+  pesos();
+}
+function paintPlan(){
+  const l=deck.scrollLeft,t=deck.scrollTop,tops=[...deck.children].map(c=>c.scrollTop),open=[...deck.querySelectorAll('details')].map(d=>d.open);
+  renderPlan();
+  deck.querySelectorAll('details').forEach((d,i)=>{if(open[i])d.open=true});
+  [...deck.children].forEach((c,i)=>{c.scrollTop=tops[i]||0});deck.scrollLeft=l;deck.scrollTop=t;
+}
+function vote(p,v){pkHist.push([p,PL.v[p]]);if(PL.v[p]===v)delete PL.v[p];else PL.v[p]=v;savePlan();paintPlan()}
+/* idx counts the places already on the target day, not counting the one being moved. */
+function moveP(p,from,to,idx){
+  const b=JSON.parse(JSON.stringify(board()));
+  if(b[from]){const k=b[from].indexOf(p);if(k>=0)b[from].splice(k,1)}
+  if(b[to]){if(!b[to].includes(p)){if(idx==null||idx>b[to].length)idx=b[to].length;b[to].splice(Math.max(0,idx),0,p)}}
+  else if(to==='tray')PL.v[p]=1;
+  else if(to==='off'&&PL.v[p]===1)delete PL.v[p];
+  PL.b=REAL.every(d=>b[d.id].join()===REC[d.id].join())?null:b;pbReset=false;pbMsg='';savePlan();paintPlan();
+}
+deck.addEventListener('click',e=>{
+  if(!plan)return;
+  const v=e.target.closest('[data-vote]');
+  if(v){if(v.dataset.vote==='undo'){const x=pkHist.pop();if(x){if(x[1]==null)delete PL.v[x[0]];else PL.v[x[0]]=x[1];savePlan();paintPlan()}}else{vote(v.dataset.p,+v.dataset.vote)}return}
+  const mb=e.target.closest('.pb-move');
+  if(mb){const li=mb.closest('.pb-chip'),old=li.querySelector('.pb-menu');deck.querySelectorAll('.pb-menu').forEach(m=>{m.previousElementSibling.setAttribute('aria-expanded','false');m.remove()});if(old)return;
+    const from=li.dataset.from,m=document.createElement('div');m.className='pb-menu';
+    m.innerHTML=REAL.filter(d=>d.id!==from).map(d=>`<button type="button" data-mv="${d.id}">${dayName(d.id)}</button>`).join('')+(REC[from]?'<button type="button" data-mv="up">Earlier</button><button type="button" data-mv="down">Later</button><button type="button" data-mv="off">Take off this day</button>':'');
+    li.appendChild(m);mb.setAttribute('aria-expanded','true');return}
+  const mv=e.target.closest('[data-mv]');
+  if(mv){const li=mv.closest('.pb-chip'),p=li.dataset.p,from=li.dataset.from,to=mv.dataset.mv;
+    if(to==='up'||to==='down'){const k=board()[from].indexOf(p);moveP(p,from,from,to==='up'?k-1:k+1)}else moveP(p,from,to);return}
+  const a=e.target.closest('[data-plan]');
+  if(a){if(a.dataset.plan==='reset'){if(pbReset){PL.b=null;pbReset=false;pbMsg='Back to my recommended days. Your likes are kept.';savePlan()}else{pbReset=true;pbMsg=''}paintPlan()}
+    else{pbText=true;pbReset=false;pbMsg='Select the text below and copy it into your group chat.';paintPlan();const ta=deck.querySelector('.pb-text');
+      try{navigator.clipboard.writeText(planText()).then(()=>{pbMsg='Copied. Paste it into your group chat.';const m=deck.querySelector('.pb-msg');if(m)m.textContent=pbMsg},()=>{})}catch(_){}
+      if(ta){try{ta.focus({preventScroll:true});ta.select()}catch(_){}}}}
+});
+deck.addEventListener('keydown',e=>{const c=e.target.closest&&e.target.closest('.pk-card');if(!c||(e.key!=='ArrowUp'&&e.key!=='ArrowDown'))return;e.preventDefault();vote(c.dataset.p,e.key==='ArrowUp'?1:-1);const n=deck.querySelector('.pk-card');if(n)n.focus({preventScroll:true})});
+/* Swipe the pick card up or down. Sideways swipes are left to the card strip. */
+let sw=null;
+deck.addEventListener('pointerdown',e=>{const c=e.target.closest('.pk-card');if(!c||e.button>0)return;sw={c,x:e.clientX,y:e.clientY,id:e.pointerId,on:false,dy:0}});
+deck.addEventListener('pointermove',e=>{
+  if(!sw||e.pointerId!==sw.id)return;const dx=e.clientX-sw.x,dy=e.clientY-sw.y;
+  if(!sw.on){if(Math.abs(dy)<10)return;if(Math.abs(dx)>Math.abs(dy)){sw=null;return}sw.on=true;try{sw.c.setPointerCapture(e.pointerId)}catch(_){}sw.c.classList.add('drag')}
+  sw.dy=dy;sw.c.style.transform=`translateY(${dy}px) rotate(${Math.max(-4,Math.min(4,dy/40))}deg)`;sw.c.classList.toggle('yes',dy<-40);sw.c.classList.toggle('no',dy>40);
+});
+function swEnd(e){
+  if(!sw||e.pointerId!==sw.id)return;const s=sw;sw=null;if(!s.on)return;s.c.classList.remove('drag');
+  if(e.type==='pointerup'&&Math.abs(s.dy)>80){const v=s.dy<0?1:-1,p=s.c.dataset.p;
+    if(reduce)vote(p,v);else{s.c.style.transition='transform .18s ease-in,opacity .18s';s.c.style.transform=`translateY(${v>0?-360:360}px)`;s.c.style.opacity='0';setTimeout(()=>vote(p,v),170)}}
+  else{s.c.style.transition='transform .15s';s.c.style.transform='';s.c.classList.remove('yes','no');setTimeout(()=>{s.c.style.transition=''},160)}
+}
+deck.addEventListener('pointerup',swEnd);deck.addEventListener('pointercancel',swEnd);
+/* Drag a place by its handle onto a day. */
+let drag=null;
+deck.addEventListener('pointerdown',e=>{
+  const g=e.target.closest('.pb-grip');if(!g||e.button>0||drag)return;e.preventDefault();
+  const li=g.closest('.pb-chip'),r=li.getBoundingClientRect(),ghost=li.cloneNode(true),drop=document.createElement('li');
+  deck.querySelectorAll('.pb-menu').forEach(m=>m.remove());ghost.querySelectorAll('.pb-menu').forEach(m=>m.remove());
+  ghost.classList.add('pb-ghost');ghost.style.width=r.width+'px';ghost.style.left=r.left+'px';ghost.style.top=r.top+'px';document.body.appendChild(ghost);
+  drop.className='pb-drop';li.classList.add('pb-src');
+  drag={li,ghost,drop,g,id:e.pointerId,ox:e.clientX-r.left,oy:e.clientY-r.top,x:e.clientX,y:e.clientY,sc:wide.matches?deck:li.closest('.card'),raf:0};
+  try{g.setPointerCapture(e.pointerId)}catch(_){}
+  const tick=()=>{if(!drag)return;const q=drag.sc.getBoundingClientRect();if(drag.y<q.top+56)drag.sc.scrollTop-=10;else if(drag.y>q.bottom-56)drag.sc.scrollTop+=10;dragAt();drag.raf=requestAnimationFrame(tick)};
+  drag.raf=requestAnimationFrame(tick);
+});
+function dragAt(){
+  const d=drag;d.ghost.style.left=(d.x-d.ox)+'px';d.ghost.style.top=(d.y-d.oy)+'px';
+  const el=document.elementFromPoint(d.x,d.y),sec=el&&el.closest&&el.closest('.pb-day');
+  if(!sec||sec.dataset.day==='more'){const q=d.li.closest('.card').getBoundingClientRect();if(!d.drop.parentNode||d.x<q.left||d.x>q.right||d.y<q.top||d.y>q.bottom||(sec&&sec.dataset.day==='more'))d.drop.remove();return}
+  const list=sec.querySelector('.pb-list');let before=null;
+  for(const c of list.querySelectorAll('.pb-chip:not(.pb-src)')){const r=c.getBoundingClientRect();if(d.y<r.top+r.height/2){before=c;break}}
+  if(d.drop.parentNode!==list||d.drop.nextElementSibling!==before)list.insertBefore(d.drop,before);
+}
+deck.addEventListener('pointermove',e=>{if(!drag||e.pointerId!==drag.id)return;drag.x=e.clientX;drag.y=e.clientY;dragAt()});
+function dragEnd(e){
+  if(!drag||e.pointerId!==drag.id)return;const d=drag;drag=null;cancelAnimationFrame(d.raf);d.ghost.remove();d.li.classList.remove('pb-src');
+  const list=d.drop.parentNode;
+  if(e.type==='pointerup'&&list){const to=list.closest('.pb-day').dataset.day;let idx=0;for(const c of list.children){if(c===d.drop)break;if(c.classList.contains('pb-chip')&&c!==d.li)idx++}
+    d.drop.remove();moveP(d.li.dataset.p,d.li.dataset.from,to,idx)}
+  else d.drop.remove();
+}
+deck.addEventListener('pointerup',dragEnd);deck.addEventListener('pointercancel',dragEnd);
 function renderTabs(){
-  tabs.innerHTML=`<button type="button" role="tab" class="tab" data-day="all" aria-selected="${cur==='all'}"><small>Trip</small><span>All</span></button>`+
+  tabs.innerHTML=`<button type="button" role="tab" class="tab" data-day="all" aria-selected="${cur==='all'&&!plan}"><small>Trip</small><span>All</span></button><button type="button" role="tab" class="tab" data-day="plan" aria-selected="${plan}"><small>Our</small><span>Plan</span></button>`+
     REAL.map(d=>`<button type="button" role="tab" class="tab${d.id===todayId?' today':''}" data-day="${d.id}" aria-selected="${d.id===cur}"><small>${d.id===todayId?'Today':d.dow}</small><span>${d.d}</span></button>`).join('')+`<button type="button" role="tab" class="tab" data-day="near" aria-selected="${cur==='near'}"><small>Near</small><span>Hotel</span></button>`;
 }
 function showCard(i,smooth){
@@ -1207,7 +1400,7 @@ addEventListener('scroll',settle,{passive:true});
 document.addEventListener('focusout',()=>setTimeout(settle,60));
 if(window.visualViewport)visualViewport.addEventListener('resize',()=>setTimeout(settle,60));
 function setDay(id,s){
-  cur=id;sel=s==null?-1:s;renderTabs();renderDeck();
+  plan=id==='plan';cur=plan?'all':id;sel=s==null?-1:s;renderTabs();renderDeck();
   lock=Date.now()+700;deck.scrollLeft=0;deck.scrollTop=0;
   if(sel>=0)showCard(sel,false);
   frame();
