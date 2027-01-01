@@ -1,0 +1,1191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ebe8e1">
+<meta name="robots" content="noindex">
+<title>Bangkok trip map</title>
+<meta name="claude:search" content="A full-screen interactive map of a six-day Bangkok trip, 1 to 6 January 2027. Pick a day, then swipe through floating cards for each stop: photo, time, notes, and the ways to get there by train, bus, boat, on foot or by Grab, each opening Google Maps directions. Stops can be ticked off. A travel itinerary map and trip planner.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* Layout idea: the map fills the screen; day tabs float on top, one card per stop floats over it (a swipe deck on phones, a side column on wide screens). */
+:root{
+  --surface:#ffffff; --glass:rgba(255,255,255,.88); --ink:#1d1b17; --muted:#686359; --line:#dcd8cf; --soft:#f3f1ec;
+  --accent:#96560a; --accent-ink:#ffffff; --accent-soft:#f6ead8;
+  --land:#ebe8e1; --road:#ffffff; --road-minor:#f8f6f1; --road-major:#fbe2b0; --road-hw:#f2c38a; --park:#cfe3c0; --water:#a6cde0; --water-ink:#3f7891; --rail:#8a94a1; --good:#1f7a4d;
+  --shadow:0 6px 24px rgba(40,30,10,.16);
+  --display:"Bricolage Grotesque","Figtree",system-ui,sans-serif;
+  --body:"Figtree",system-ui,-apple-system,"Segoe UI",sans-serif;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    color-scheme:dark;
+    --surface:#211f1b; --glass:rgba(33,31,27,.88); --ink:#f0ece4; --muted:#a8a194; --line:#3a362f; --soft:#2a2722;
+    --accent:#e7a24c; --accent-ink:#1c1304; --accent-soft:#33291a;
+    --land:#1b1a17; --road:#35322c; --road-minor:#272521; --road-major:#4d422c; --road-hw:#614c2a; --park:#223020; --water:#27495b; --water-ink:#7fb4cc; --rail:#6c7581; --good:#5fc08c;
+    --shadow:0 6px 24px rgba(0,0,0,.5);
+  }
+}
+:root[data-theme="dark"]{
+  color-scheme:dark;
+  --surface:#211f1b; --glass:rgba(33,31,27,.88); --ink:#f0ece4; --muted:#a8a194; --line:#3a362f; --soft:#2a2722;
+  --accent:#e7a24c; --accent-ink:#1c1304; --accent-soft:#33291a;
+  --land:#1b1a17; --road:#35322c; --road-minor:#272521; --road-major:#4d422c; --road-hw:#614c2a; --park:#223020; --water:#27495b; --water-ink:#7fb4cc; --rail:#6c7581; --good:#5fc08c;
+  --shadow:0 6px 24px rgba(0,0,0,.5);
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0;overflow:hidden}
+body{background:var(--land);color:var(--ink);font-family:var(--body);font-size:16px;line-height:1.4;-webkit-text-size-adjust:100%}
+h1,h2,h3,p,ul{margin:0}
+button{font:inherit;color:inherit}
+a{color:var(--accent)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+
+#base{position:fixed;inset:0;width:100%;height:100%;display:block}
+#map{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
+.topbar{position:fixed;top:0;left:0;right:0;z-index:3;padding:10px 12px 0;display:flex;justify-content:center;pointer-events:none}
+.tabs{pointer-events:auto;display:flex;gap:3px;max-width:100%;overflow-x:auto;scrollbar-width:none;padding:4px;background:var(--glass);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow)}
+.tabs::-webkit-scrollbar{display:none}
+.tab{flex:0 0 auto;border:0;background:transparent;border-radius:12px;padding:5px 10px;min-width:46px;text-align:center;cursor:pointer;line-height:1.12}
+.tab small{display:block;font-size:.64rem;color:var(--muted);font-weight:700;text-transform:uppercase;letter-spacing:.05em}
+.tab span{font-family:var(--display);font-weight:700;font-size:1.02rem;font-variant-numeric:tabular-nums}
+.tab[aria-selected="true"]{background:var(--accent);color:var(--accent-ink)}
+.tab[aria-selected="true"] small{color:inherit;opacity:.85}
+.tab.today small{color:var(--accent)}
+.tab.today[aria-selected="true"] small{color:inherit}
+.zoom{position:fixed;right:12px;top:78px;z-index:3;display:flex;flex-direction:column;gap:4px}
+.zoom button{width:36px;height:36px;border-radius:10px;border:1px solid var(--line);background:var(--glass);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);cursor:pointer;font-weight:700;font-size:1.05rem;line-height:1;box-shadow:var(--shadow)}
+.zoom button.fit{font-size:.6rem;letter-spacing:.04em}
+
+.deck{position:fixed;left:0;right:0;bottom:0;z-index:2;display:flex;gap:10px;align-items:flex-end;overflow-x:auto;scroll-snap-type:x mandatory;padding:0 16px 14px;scroll-padding:0 16px;scrollbar-width:none;pointer-events:none}
+.deck::-webkit-scrollbar{display:none}
+.card{pointer-events:auto;flex:0 0 min(88%,400px);min-width:0;scroll-snap-align:center;max-height:min(54vh,470px);overflow-y:auto;background:var(--surface);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow)}
+.card.sel{border-color:var(--accent)}
+.pad{padding:12px 14px 12px;display:flex;flex-direction:column;gap:8px}
+figure{margin:0;position:relative}
+figure img{display:block;width:100%;height:132px;object-fit:cover;border-radius:17px 17px 0 0}
+figcaption{position:absolute;right:6px;bottom:5px;font-size:.6rem;color:#fff;background:rgba(0,0,0,.55);padding:1px 6px;border-radius:6px;max-width:92%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.head{display:grid;grid-template-columns:30px minmax(0,1fr) auto;gap:10px;align-items:start}
+.num{width:28px;height:28px;border-radius:50%;background:var(--accent);color:var(--accent-ink);font-weight:700;font-size:.85rem;display:grid;place-items:center;font-variant-numeric:tabular-nums}
+.num.opt{background:transparent;color:var(--accent);border:2px solid var(--accent)}
+.num.none{background:transparent;color:var(--muted);border:1px dashed var(--line)}
+.card.done .num{background:var(--good);border-color:var(--good);color:#fff}
+.when{font-size:.7rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--accent)}
+.card h2{font-family:var(--display);font-size:1.28rem;line-height:1.15;font-weight:700;text-wrap:balance}
+.card h3{font-size:1.06rem;font-weight:700;line-height:1.2;text-wrap:balance}
+.note{font-size:.92rem}
+.sum{color:var(--muted);font-size:.92rem}
+.flag{display:inline-block;font-size:.66rem;font-weight:700;letter-spacing:.04em;text-transform:uppercase;border:1px solid currentColor;border-radius:5px;padding:0 5px;margin-left:6px;vertical-align:middle}
+.flag.ok{color:var(--good)} .flag.open{color:var(--accent)}
+.tick{display:flex;align-items:center;gap:5px;font-size:.74rem;font-weight:700;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:3px 9px 3px 6px;cursor:pointer;white-space:nowrap}
+.tick input{width:16px;height:16px;margin:0;accent-color:var(--good);cursor:pointer}
+.card.done .tick{color:var(--good);border-color:var(--good)}
+.kv{font-size:.86rem}
+.kv.do ul{margin:2px 0 0;padding-left:1.1em}
+.kv.do li{margin:1px 0}
+.kv a.src{font-size:.78rem;font-weight:600;white-space:nowrap}
+.kv.far{background:var(--accent-soft);border-radius:8px;padding:6px 8px}
+.kv b{display:block;font-size:.68rem;letter-spacing:.06em;text-transform:uppercase;color:var(--accent)}
+.sec{font-size:.7rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-top:2px}
+.opts{display:flex;flex-direction:column;gap:5px}
+.opt{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 8px;align-items:center;text-decoration:none;color:var(--ink);background:var(--soft);border-radius:10px;padding:7px 9px;font-size:.85rem}
+.opt .m{margin-top:1px;font-size:.68rem;font-weight:700;letter-spacing:.04em;text-transform:uppercase;background:var(--accent);color:var(--accent-ink);border-radius:6px;padding:2px 6px;min-width:44px;text-align:center}
+.opt.last .m{background:transparent;color:var(--muted);box-shadow:inset 0 0 0 1px var(--line)}
+.opt .t{grid-row:1;grid-column:2;text-align:right;font-weight:700;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.opt>span:not(.m):not(.t){grid-row:2;grid-column:1/-1;min-width:0;overflow-wrap:anywhere}
+.opt .m{grid-row:1;grid-column:1;justify-self:start}
+.opt .t::after{content:" ›";color:var(--accent)}
+.opt small{display:block;color:var(--muted);font-size:.74rem;margin-top:1px}
+.opt.pick{box-shadow:inset 0 0 0 1.5px var(--accent);background:var(--accent-soft)}
+.opt small.best{color:var(--accent);font-weight:700;font-size:.66rem;letter-spacing:.06em;text-transform:uppercase;margin:0}
+.opt small.add{font-style:italic}
+.opt{align-items:start}
+.live{display:flex;flex-wrap:wrap;gap:4px 6px;align-items:center;font-size:.8rem;color:var(--muted)}
+.live a{font-weight:600;text-decoration:none;border:1px solid var(--line);border-radius:999px;padding:2px 9px}
+.btns{display:flex;flex-wrap:wrap;gap:6px}
+.btns a{font-size:.86rem;font-weight:700;text-decoration:none;border:1px solid var(--line);border-radius:10px;padding:7px 11px}
+.btns a.main{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);flex:1 1 auto;text-align:center}
+.nav{display:flex;justify-content:space-between;gap:8px;border-top:1px solid var(--line);padding-top:8px}
+.nav button{background:none;border:0;padding:4px 0;font-size:.82rem;font-weight:600;color:var(--accent);cursor:pointer;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nav button:disabled{visibility:hidden}
+.gn{display:flex;flex-direction:column;gap:6px;border-top:1px solid var(--line);padding-top:8px}
+.gn-list{display:flex;flex-direction:column;gap:6px}
+.gn-item{background:var(--soft);border-radius:10px;padding:7px 9px;font-size:.88rem}
+.gn-who{font-size:.72rem;font-weight:700;color:var(--muted)}
+.gn-text{white-space:pre-wrap;overflow-wrap:anywhere}
+.gn-item img{display:block;max-width:100%;max-height:220px;border-radius:8px;margin-top:5px}
+.gn-del{background:none;border:0;padding:3px 0 0;font-size:.74rem;font-weight:600;color:var(--muted);cursor:pointer;text-decoration:underline}
+.gn-form{display:flex;flex-direction:column;gap:6px}
+.gn-form[hidden],.gn-file[hidden]{display:none}
+.gn textarea{width:100%;font:inherit;font-size:16px;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:7px 9px;resize:vertical}
+.gn-row{display:flex;gap:6px;align-items:center;justify-content:space-between}
+.gn-file{flex:1 1 auto;min-width:0;font-size:.82rem;font-weight:600;color:var(--accent);border:1px dashed var(--line);border-radius:10px;padding:6px 9px;cursor:pointer;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gn-file input{position:absolute;width:1px;height:1px;opacity:0}
+.gn-row button{margin-left:auto;background:var(--accent);color:var(--accent-ink);border:0;border-radius:10px;padding:7px 14px;font-weight:700;cursor:pointer}
+.gn-row button:disabled{opacity:.5}
+.gn-off:empty,.gn-msg:empty{display:none}
+.tips{background:var(--accent-soft);border-radius:10px;padding:9px 11px}
+.tips h4{margin:0 0 3px;font-size:.82rem;color:var(--accent)}
+.tips ul{padding-left:17px;font-size:.86rem;display:flex;flex-direction:column;gap:3px}
+.facts{display:flex;flex-direction:column;gap:6px;font-size:.88rem}
+.facts b{display:block;font-size:.68rem;letter-spacing:.06em;text-transform:uppercase;color:var(--accent)}
+.php{color:var(--muted);font-weight:500;white-space:nowrap}
+.rate{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:.8rem;color:var(--muted)}
+.rate label{font-weight:700;color:var(--ink)}
+.rate input{width:4.6em;font:inherit;font-size:16px;font-weight:700;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:3px 6px}
+.rate span{flex:1 1 12em}
+.fine{font-size:.74rem;color:var(--muted)}
+button.card{text-align:left;cursor:pointer;font:inherit;color:inherit}
+
+.river{fill:none;stroke:var(--water);stroke-linecap:round;stroke-linejoin:round}
+.rail{fill:none;stroke:var(--rail);stroke-width:2.5;stroke-linejoin:round;stroke-linecap:round}
+.stn{fill:var(--land);stroke:var(--rail);stroke-width:1.5}
+.tl{font:500 10px var(--body);fill:var(--muted);paint-order:stroke;stroke:var(--land);stroke-width:3px}
+.dl{font:700 10px var(--body);letter-spacing:.14em;fill:var(--muted);opacity:.6;text-anchor:middle}
+.wl{font:italic 600 11px var(--body);fill:var(--water-ink)}
+.leg0{fill:none;stroke:var(--surface);stroke-width:8;stroke-linecap:round;stroke-linejoin:round}
+.leg{fill:none;stroke:var(--accent);stroke-width:4.5;stroke-linecap:round;stroke-linejoin:round}
+.att{font:500 9px var(--body);fill:var(--muted);paint-order:stroke;stroke:var(--land);stroke-width:3px}
+.route{fill:none;stroke:var(--ink);stroke-width:2;stroke-dasharray:2 6;stroke-linecap:round;opacity:.75}
+.pin{cursor:pointer}
+.pin .hit{fill:transparent}
+.pin .dot{fill:var(--accent);stroke:var(--surface);stroke-width:2}
+.pin text{font:700 12px var(--body);fill:var(--accent-ink);text-anchor:middle;font-variant-numeric:tabular-nums}
+.pin.opt .dot{fill:var(--surface);stroke:var(--accent)}
+.pin.opt text{fill:var(--accent)}
+.pin.done .dot{fill:var(--good)}
+.pin.done text{fill:#fff}
+.pin.sel .dot{stroke:var(--ink);stroke-width:3}
+.plbl{font:700 13px var(--body);fill:var(--ink);paint-order:stroke;stroke:var(--surface);stroke-width:4px;stroke-linejoin:round}
+.home rect{fill:var(--ink);stroke:var(--surface);stroke-width:2}
+.home path{fill:var(--surface)}
+.home.sel rect{stroke:var(--accent);stroke-width:3}
+.bar{stroke:var(--ink);stroke-width:2;fill:none}
+.barl{font:600 10px var(--body);fill:var(--ink);paint-order:stroke;stroke:var(--land);stroke-width:3px}
+
+@media (min-width:900px){
+  .topbar{justify-content:flex-start;padding-left:16px}
+  .deck{top:78px;bottom:14px;left:16px;right:auto;width:408px;flex-direction:column;align-items:stretch;overflow-x:hidden;overflow-y:auto;scroll-snap-type:none;padding:0 6px 2px 0}
+  .card{flex:none;max-height:none;overflow:visible;cursor:pointer}
+  .zoom{top:14px}
+}
+@media (prefers-reduced-motion: reduce){.deck{scroll-behavior:auto}}
+
+/* Legibility and touch pass: nothing under 11px, every control at least 40px tall */
+figcaption{font-size:.69rem}
+.flag,.opt small.best,.opt .m,.kv b,.facts b{font-size:.7rem}
+.tick{min-height:40px;padding:3px 12px 3px 9px;font-size:.8rem}
+.tick input{width:18px;height:18px}
+.nav button{min-height:40px;padding:8px 0;font-size:.86rem}
+.live a{display:inline-flex;align-items:center;min-height:36px;padding:2px 13px}
+.btns a{min-height:42px;display:inline-flex;align-items:center;justify-content:center}
+.gn-del{min-height:36px}
+.btns .tonotes{flex:1 1 100%;min-height:42px;font:inherit;font-size:.86rem;font-weight:700;color:var(--accent);background:none;border:1px dashed var(--accent);border-radius:10px;cursor:pointer}
+.gn-file,.gn-row button{min-height:42px;display:inline-flex;align-items:center}
+.opt{padding:9px 10px}
+.card h3,.card h2{overflow-wrap:anywhere;min-width:0}
+.head>div{min-width:0}
+.opt{width:100%;border:0;font:inherit;text-align:left;cursor:pointer}
+.opt .t::after{content:none}
+.opt .b{grid-row:2;grid-column:1/-1;min-width:0;overflow-wrap:anywhere}
+.opt:not(.on) .desc{display:none}
+.opt:not(.on):not(.pick) .b{display:none}
+.opt.pick{box-shadow:none;background:var(--soft)}
+.opt.on{box-shadow:inset 0 0 0 2px var(--accent);background:var(--accent-soft)}
+.sec .hint{font-weight:500;text-transform:none;letter-spacing:0;color:var(--muted)}
+.leg.walking{stroke-dasharray:1 9}
+.leg.driving{stroke-dasharray:10 8}
+.facts2{display:grid;grid-template-columns:auto minmax(0,1fr);gap:5px 10px;margin:0;font-size:.86rem}
+.facts2 dt{font-size:.7rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);padding-top:2px}
+.facts2 dd{margin:0}
+.facts2 dd.far{font-weight:700}
+details.more,details.tips{border-radius:10px}
+details.more{border:1px solid var(--line);padding:0 10px}
+details.more>summary,details.tips>summary{cursor:pointer;font-size:.82rem;font-weight:700;color:var(--accent);min-height:40px;display:flex;align-items:center;list-style:none}
+details.more>summary::-webkit-details-marker,details.tips>summary::-webkit-details-marker{display:none}
+details.more>summary::after,details.tips>summary::after{content:"+";margin-left:auto;font-size:1.1rem;font-weight:500}
+details[open].more>summary::after,details[open].tips>summary::after{content:"–"}
+details.more[open]{padding-bottom:10px}
+details.more>*+*{margin-top:6px}
+details.tips{padding:0 11px}
+details.tips[open]{padding-bottom:9px}
+.kv ul,.facts ul{margin:2px 0 0;padding-left:1.1em}
+.kv li,.facts li{margin:2px 0}
+.note{font-size:.9rem}
+details.more ul{margin:0;padding-left:1.1em;font-size:.86rem}
+details.more li{margin:4px 0}
+details.more .n{margin-left:6px;font-weight:600;color:var(--muted);font-size:.74rem;background:var(--soft);border-radius:999px;padding:1px 7px}
+details.more a.src{font-size:.78rem;font-weight:600}
+/* The card strip must never scroll or drag vertically on phones; hidden inputs stay inside their card */
+.card{position:relative;overscroll-behavior:contain}
+.gn-file{position:relative}
+@media (max-width:899.98px){.deck{overflow-y:hidden;overscroll-behavior-x:contain;touch-action:pan-x pan-y}}
+.art{display:block;width:100%;height:104px;border-radius:17px 17px 0 0}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .art{filter:saturate(.8) brightness(.78)}}
+:root[data-theme="dark"] .art{filter:saturate(.8) brightness(.78)}
+figure img{height:auto;max-height:240px;border-radius:10px}
+.when{font-size:.86rem;font-weight:600;letter-spacing:0;text-transform:none;color:var(--muted);font-variant-numeric:tabular-nums;margin-top:2px}
+.card h2,.card h3{text-wrap:balance}
+.chev{flex:none}
+.nav button{display:inline-flex;align-items:center;gap:6px;min-height:44px}
+.nav button span{min-width:0;overflow:hidden;text-overflow:ellipsis}
+details.more>summary::after,details.tips>summary::after{content:"";width:8px;height:8px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg);margin:0 4px 4px auto;font-size:0}
+details[open].more>summary::after,details[open].tips>summary::after{content:"";transform:rotate(-135deg);margin-bottom:-4px}
+details.more>summary,details.tips>summary{min-height:44px}
+.zoom button{width:44px;height:44px}
+.tab{min-height:44px}
+.tick,.live a,.btns a,.btns .tonotes,.gn-file,.gn-row button,.gn-del,.opt{min-height:44px}
+.rate input{min-height:44px}
+.kv,.facts2,.tips ul,details.more ul,.opt,.facts{font-size:.9rem}
+.note,.sum{font-size:.95rem}
+.sc{font-family:var(--display);font-size:1.05rem;color:var(--accent);font-variant-numeric:tabular-nums}
+.facts2 .sub{display:block;font-size:.76rem;color:var(--muted)}
+.rank{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px}
+.rank button{width:100%;min-height:44px;display:grid;grid-template-columns:38px minmax(0,1fr);gap:8px;align-items:center;text-align:left;background:var(--soft);border:0;border-radius:10px;padding:6px 10px;cursor:pointer;font-size:.9rem}
+.rank small{display:block;color:var(--muted);font-size:.76rem}
+.mynote{width:100%;font:inherit;font-size:16px;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:7px 9px;resize:vertical}
+.net{position:fixed;z-index:4;left:50%;top:calc(max(10px,env(safe-area-inset-top)) + 62px);transform:translateX(-50%);max-width:calc(100% - 24px);margin:0;padding:6px 12px;border-radius:999px;background:var(--ink);color:var(--surface);font-size:.8rem;font-weight:600;text-align:center;box-shadow:var(--shadow)}
+.net[hidden]{display:none}
+.topbar{padding-top:max(10px,env(safe-area-inset-top))}
+@media (max-width:899.98px){.deck{padding-bottom:max(14px,env(safe-area-inset-bottom));padding-left:max(16px,env(safe-area-inset-left));padding-right:max(16px,env(safe-area-inset-right))}}
+::selection{background:var(--accent-soft);color:var(--ink)}
+.facts2 dd{min-width:0;overflow-wrap:anywhere}
+.facts2 .php,.kv .php{white-space:normal}
+.worth{display:flex;gap:7px;align-items:baseline;background:var(--accent-soft);border-radius:10px;padding:6px 10px;font-size:.88rem}
+.worth .sc{font-size:1.2rem}
+.card{background:var(--card,var(--surface))}
+.tone-warm{--accent:#96560a;--accent-soft:#f9e6cf;--soft:#f9f0e2;--card:#fffaf3}
+.tone-sky{--accent:#1f5f8a;--accent-soft:#d9ebf8;--soft:#e6f1f9;--card:#f5fafe}
+.tone-green{--accent:#1d6b57;--accent-soft:#d7efe1;--soft:#e5f4eb;--card:#f5fbf7}
+.tone-violet{--accent:#5b4a9a;--accent-soft:#e6e1f7;--soft:#eeebf9;--card:#f8f6fd}
+.tone-rose{--accent:#a03a55;--accent-soft:#f9dde2;--soft:#fbe9ec;--card:#fef6f7}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .tone-warm{--accent:#e7a24c;--accent-soft:#33291a;--soft:#2a2722;--card:#231f1a}:root:not([data-theme="light"]) .tone-sky{--accent:#7fc0ea;--accent-soft:#1c2f3d;--soft:#222a31;--card:#1c2126}:root:not([data-theme="light"]) .tone-green{--accent:#6fcfae;--accent-soft:#1b322a;--soft:#212b27;--card:#1b221f}:root:not([data-theme="light"]) .tone-violet{--accent:#b7a8f0;--accent-soft:#2a2540;--soft:#27243a;--card:#201e28}:root:not([data-theme="light"]) .tone-rose{--accent:#f09ab0;--accent-soft:#3a2229;--soft:#2e2226;--card:#251d20}}
+:root[data-theme="dark"] .tone-warm{--accent:#e7a24c;--accent-soft:#33291a;--soft:#2a2722;--card:#231f1a}
+:root[data-theme="dark"] .tone-sky{--accent:#7fc0ea;--accent-soft:#1c2f3d;--soft:#222a31;--card:#1c2126}
+:root[data-theme="dark"] .tone-green{--accent:#6fcfae;--accent-soft:#1b322a;--soft:#212b27;--card:#1b221f}
+:root[data-theme="dark"] .tone-violet{--accent:#b7a8f0;--accent-soft:#2a2540;--soft:#27243a;--card:#201e28}
+:root[data-theme="dark"] .tone-rose{--accent:#f09ab0;--accent-soft:#3a2229;--soft:#2e2226;--card:#251d20}
+.opt small.fare{display:block;color:var(--ink);font-size:.86rem;margin-top:2px}
+.opt small.fare b{font-weight:700}
+.opt small.desc2{display:none}
+.opt.on small.desc2{display:block}
+.opt.car:not(.on) .b{display:block}
+.mynote,.gn textarea,.rate input{background:var(--surface)}
+</style>
+</head>
+<body>
+<canvas id="base" aria-hidden="true"></canvas>
+<svg id="map" role="img" aria-label="Sketch map of Bangkok with the selected day's stops"></svg>
+<div class="topbar"><div class="tabs" id="tabs" role="tablist" aria-label="Days"></div></div>
+<div class="zoom">
+  <button type="button" id="zin" aria-label="Zoom in">+</button>
+  <button type="button" id="zout" aria-label="Zoom out">&minus;</button>
+  <button type="button" id="zfit" class="fit" aria-label="Fit the day's stops">FIT</button>
+</div>
+<p class="net" id="net" role="status" hidden></p>
+<div class="deck" id="deck"></div>
+
+<script src="photos.js"></script>
+<script src="art.js"></script>
+<script src="map.js" async onload="window.mapReady&&window.mapReady()"></script>
+<script>
+const PHOTOS = window.PHOTOS || {};
+const P = {
+  home:{n:'Pratunam Family House (hotel)',s:'the hotel',ll:[13.75558,100.53821],q:'Pratunam Family House, Phetchaburi Soi 15, Ratchathewi, Bangkok'},
+  dmk:{n:'Don Mueang Airport',s:'Don Mueang',ll:[13.9126,100.6068],q:'Don Mueang International Airport Terminal 1'},
+  icon:{n:'ICONSIAM',s:'ICONSIAM',ll:[13.72622,100.51016],q:'ICONSIAM Bangkok'},
+  palace:{n:'Grand Palace',s:'the Grand Palace',ll:[13.74991,100.49151],q:'The Grand Palace Bangkok'},
+  watpho:{n:'Wat Pho',s:'Wat Pho',ll:[13.7465,100.4930],q:'Wat Pho Bangkok'},
+  rachini:{n:'Rachini Pier',s:'Rachini Pier',ll:[13.7430,100.4940],q:'Rachini Pier Bangkok'},
+  watarun:{n:'Wat Arun',s:'Wat Arun',ll:[13.74375,100.48900],q:'Wat Arun Bangkok'},
+  ratchawong:{n:'Ratchawong Pier',s:'Ratchawong Pier',ll:[13.73861,100.50473],q:'Ratchawong Pier Bangkok'},
+  ongang:{n:'Ong Ang Walking Street',s:'Ong Ang',ll:[13.74368,100.50261],q:'Ong Ang Walking Street Bangkok'},
+  thipsamai:{n:'Thipsamai',s:'Thipsamai',ll:[13.75281,100.50475],q:'Thipsamai Pad Thai Maha Chai Road Bangkok'},
+  chatuchak:{n:'Chatuchak Weekend Market',s:'Chatuchak',ll:[13.80027,100.54955],q:'Chatuchak Weekend Market Bangkok'},
+  siam:{n:'Siam Paragon and MBK',s:'Siam',ll:[13.74673,100.53489],q:'Siam Paragon Bangkok'},
+  union:{n:'Union Mall',s:'Union Mall',ll:[13.81324,100.56193],q:'Union Mall Bangkok'},
+  yaowarat:{n:'Yaowarat (Chinatown)',s:'Yaowarat',ll:[13.7411,100.5085],q:'Yaowarat Road Chinatown Bangkok'},
+  platinum:{n:'Platinum Mall',s:'Platinum Mall',ll:[13.7502,100.5397],q:'The Platinum Fashion Mall Bangkok'},
+  t21:{n:'Terminal 21 Asok',s:'Terminal 21',ll:[13.73787,100.56044],q:'Terminal 21 Asok Bangkok'},
+  safari:{n:'Safari World',s:'Safari World',ll:[13.8655,100.7036],q:'Safari World Bangkok'},
+  pier:{n:'Pratunam Pier',s:'Pratunam Pier',ll:[13.74932,100.54135],q:'Pratunam Pier Khlong Saen Saep Bangkok'},
+  market:{n:'Pratunam Market',s:'Pratunam Market',ll:[13.7522,100.5407],q:'Pratunam Market Bangkok'},
+  goang:{n:'Go-Ang Chicken Rice',s:'Go-Ang',ll:[13.7500,100.5420],q:'Go-Ang Pratunam Chicken Rice Bangkok'},
+  baiyoke:{n:'Baiyoke Sky',s:'Baiyoke Sky',ll:[13.75428,100.54039],q:'Baiyoke Sky Hotel observation deck Bangkok'},
+  cworld:{n:'CentralWorld',s:'CentralWorld',ll:[13.74665,100.53933],q:'CentralWorld Bangkok'},
+  erawan:{n:'Erawan Shrine',s:'Erawan Shrine',ll:[13.7443,100.5404],q:'Erawan Shrine Bangkok'},
+  jim:{n:'Jim Thompson House',s:'Jim Thompson House',ll:[13.74926,100.52831],q:'Jim Thompson House Museum Bangkok'},
+  bacc:{n:'Bangkok Art and Culture Centre',s:'BACC',ll:[13.7467,100.5300],q:'Bangkok Art and Culture Centre'},
+  pattaya:{n:'Pattaya',s:'Pattaya',ll:[12.9236,100.8825],q:'Sanctuary of Truth Pattaya'},
+  saket:{n:'Golden Mount (Wat Saket)',s:'the Golden Mount',ll:[13.75391,100.50699],q:'Wat Saket Golden Mount Bangkok'},
+  khaosan:{n:'Khao San Road',s:'Khao San Road',ll:[13.7588,100.4974],q:'Khao San Road Bangkok'},
+  jodd:{n:'Jodd Fairs night market',s:'Jodd Fairs',ll:[13.76792,100.5712],q:'Jodd Fairs Ratchada Bangkok'},
+  asiatique:{n:'Asiatique The Riverfront',s:'Asiatique',ll:[13.70442,100.50327],q:'Asiatique The Riverfront Bangkok'},
+  mahanakhon:{n:'Mahanakhon SkyWalk',s:'Mahanakhon',ll:[13.7236,100.5283],q:'King Power Mahanakhon SkyWalk Bangkok'},
+  floating:{n:'Damnoen Saduak and Maeklong markets',s:'the floating market',ll:[13.5186,99.9594],q:'Damnoen Saduak Floating Market'},
+  ayutthaya:{n:'Ayutthaya',s:'Ayutthaya',ll:[14.3532,100.5689],q:'Ayutthaya Historical Park'}
+};
+/* A way to get somewhere: m chip, g Google Maps mode, d detail, t time and cost, pick = recommended (why), add = added by Claude, not in the printed plan, last = last resort */
+const DAYS = [
+ {id:'fri-1',dow:'Fri',d:1,date:'Fri 1 Jan',title:'Arrive, then ICONSIAM',
+  sum:'Fly in from Kuala Lumpur, about 2 hours. Drop the bags, then a light first night by the river.',
+  route:['dmk','home','icon'],
+  tips:[{h:'Before immigration',items:['Thailand Digital Arrival Card (TDAC): each traveller files it online before arrival, at tdac.immigration.go.th. It is free.']},{h:'Budget',items:['Airport to hotel: about 73 baht each by bus and BTS, or 100 to 145 baht each in a taxi split four ways.','ICONSIAM and back: about 77 baht each way by BTS. Free to enter.']},{h:'Save your energy',items:['ICONSIAM is about an hour each way. If you land late or feel wiped, skip it tonight and eat near the hotel instead: see the Near hotel tab.','ICONSIAM also fits Tue 5 Jan, or pair it with the dinner cruise, which meets at its pier.']}],
+  stops:[
+   {t:'Arrive',p:'dmk',h:'Land at Don Mueang',note:'The printed itinerary had this flight as not booked, so there is no flight number or time here.'},
+   {t:'Check in',p:'home',h:'Pratunam Family House',flag:['ok','Booked'],note:'117/3 Phetchaburi Soi 15, Ratchathewi. +66 63 418 4555.',from:'dmk',ways:[
+     {m:'Taxi',g:'driving',d:'Metered taxi or Grab, door to door. A metered taxi runs about 400 to 575 baht a car, including the 50-baht airport surcharge and 50 to 75 baht of tolls',t:'about 55 min · 100 to 145 baht each',pick:'Least tiring with bags after a flight, and only a little more each than the train when split four ways.'},
+     {m:'Bus + BTS',g:'transit',d:'A1 airport bus to Mo Chit, 30 baht, then BTS to Ratchathewi, 43 baht',t:'about 1 hr 5 · 73 baht each',add:1,why:'Cheapest, but you carry the bags up and down stations.'}]},
+   {t:'Evening',p:'icon',h:'ICONSIAM',note:'A light first night. The riverside terrace has the view.',from:'home',ways:[
+     {m:'BTS + boat',g:'transit',d:'BTS Ratchathewi to Siam, Silom Line to Saphan Taksin, then the ICONSIAM shuttle boat from Sathorn Pier, about 8 to 12 baht',t:'',add:1,pick:'You arrive by river with the skyline lit up, for about the same money.'},
+     {m:'BTS',g:'transit',d:'Ratchathewi to Siam, Silom Line to Krung Thon Buri, Gold Line to Charoen Nakhon',via:'gold',t:'1 hr · 77 baht'},
+     {m:'Grab',g:'driving',d:'Last resort, evening traffic',t:'up to 1 hr 16',last:1}]}
+  ]},
+ {id:'sat-2',dow:'Sat',d:2,date:'Sat 2 Jan',title:'Old town and the river',
+  sum:'The temple run, old town to the river. Start early for the palaces, end with Pad Thai.',
+  route:['home','palace','watpho','watarun','ratchawong','ongang','thipsamai','home'],
+  tips:[
+   {h:'Best schedule',items:['Be at the Grand Palace for opening, about 08:30: coolest and least crowded. It shuts mid-afternoon, so it has to come first.','All three temples sit within a short walk and one ferry, so once you are there the morning costs almost nothing in transport.','Dinner at Thipsamai is a short walk from Panfa Leelard pier, the canal boat home. The last Saturday boat is reported between 19:00 and 19:30, so eat early or take a Grab.']},
+   {h:'Budget, per person',items:['Entry fees: 1,000 baht (Grand Palace 500, Wat Pho 300, Wat Arun 200).','Transport on the best picks: about 60 to 75 baht (canal boat, ferry, Blue Flag boat), plus the ride home.','Fruit shake 50 baht. Pad Thai, tuk-tuk and the ride home are extra.','So about 1,110 to 1,125 baht each before food.']},
+   {h:'Optional extras, per person',items:['Golden Mount: about 100 baht entry, free to walk to.','Khao San Road: free to walk. The Grab home is about 25 to 45 baht each when split four ways (my estimate of 100 to 180 baht a car).','Both together add about 125 to 145 baht each to the day, before food and drinks.']},
+   {h:'MuvMi electric tuk-tuk',items:['Book in the MuvMi app. It runs 06:30 to 22:00, picks up at fixed points, and only works inside one zone. The whole old town is one zone, so every hop today qualifies.','The app shows the exact fare before you confirm. Reported fares run about 15 to 75 baht a ride. Sources disagree on whether that is per person or for the vehicle, so read the booking screen.','Best uses today: Panfa Leelard pier to the Grand Palace (2 km, about 10 min), Ong Ang to the Golden Mount (1.5 km), and Thipsamai to Khao San Road (1.3 km).','If all four hops cost the top reported fare per person, that is about 300 baht each for the day. More likely it is well under half of that.','It cannot take you from the hotel to the old town, because that crosses zones. Set up payment in the app before you leave the hotel.']},
+   {h:'Temple-day tips',items:['Dress code: shoulders and knees covered, or you buy overpriced elephant pants at the gate.','Book an electric tuk-tuk with the MuvMi app, a fixed cheap fare, instead of flagging a street tuk-tuk.']}],
+  stops:[
+   {t:'Early',p:'palace',h:'Grand Palace',note:'500 baht, opens about 08:30. Keep the ticket: it gets you a free Thai theatre show at Sala Chalermkrung within 7 days, Mon to Fri.',from:'home',ways:[
+     {m:'Canal boat',g:'transit',d:'Khlong Saen Saep boat from Pratunam Pier, near the hotel, to Panfa Leelard (last stop). Then a MuvMi tuk-tuk for the last 2 km, about 10 min and a reported 15 to 75 baht, or walk it in about 25 min',t:'about 40 min · 16 to 26 baht, plus MuvMi',add:1,pick:'No road traffic, a cheap fare, and a ride through the old canal.'},
+     {m:'Bus',g:'transit',d:'Bus 60 from Platinum Pratunam',t:'56 min'},
+     {m:'Grab',g:'driving',d:'Last resort. Split four ways it can still be fair value',t:'up to 1 hr',last:1}]},
+   {t:'',p:'watpho',h:'Wat Pho',note:'The giant reclining Buddha, 300 baht.',from:'palace',ways:[
+     {m:'Walk',g:'walking',d:'From the Grand Palace',t:'12 min',pick:'Next door. Nothing else is worth it.'}]},
+   {t:'',p:'watarun',h:'Wat Arun',note:'Across the river. 200 baht to enter. The climb gives a view back over the river and the palace.',from:'watpho',ways:[
+     {m:'Ferry',g:'transit',d:'The cross-river ferry from Tha Tien pier, beside Wat Pho. Cross back before about 18:00',t:'5 to 7 baht',add:1,pick:'The closest pier and the usual cheap crossing, a few minutes on the water.'},
+     {m:'Boat',g:'transit',d:'Walk 9 min from Wat Pho to Rachini Pier, then the boat across',t:'40 baht'}]},
+   {t:'Late afternoon',p:'ongang',h:'Ong Ang Walking Street',note:'And Lola\'s famous 50-baht fruit shake. Canal-side street art and food.',from:'watarun',ways:[
+     {m:'Boat',g:'transit',d:'Blue Flag boat, Wat Arun to Ratchawong, then walk',t:'21 min · 40 baht',pick:'A river ride past the temples instead of a car in traffic.'},
+     {m:'Grab',g:'driving',d:'Last resort',t:'10 min',last:1}]},
+   {t:'Sunset, optional',p:'saket',opt:true,h:'Golden Mount (Wat Saket)',flag:['open','Added'],note:'A short climb of about 300 steps to a golden chedi with a view over the old town. Sunset is around 18:00 and it usually closes about 19:00. It is beside the canal boat pier and a 10-minute walk from Thipsamai.',from:'ongang',ways:[
+     {m:'Walk',g:'walking',d:'From Ong Ang, north along Maha Chai Road',t:'about 20 min · free',add:1,pick:'Flat, and it passes Thipsamai, so you see where dinner is.'},
+     {m:'MuvMi',g:'driving',d:'Electric tuk-tuk booked in the MuvMi app, about 1.5 km. Reported fares run about 15 to 75 baht, shown in the app',t:'about 10 min · 15 to 75 baht',add:1}]},
+   {t:'Dinner',p:'thipsamai',h:'Thipsamai, Maha Chai Rd',note:'Ranked among the best Pad Thai, with its own fresh orange juice. It opens late afternoon, so it is an evening stop.',from:'ongang',ways:[
+     {m:'Walk',g:'walking',d:'From Ong Ang',t:'15 min',pick:'Short and flat.'},
+     {m:'MuvMi',g:'driving',d:'Electric tuk-tuk booked in the MuvMi app if feet are done, about 1.2 km. Reported fares run about 15 to 75 baht, shown in the app',t:'about 8 min · 15 to 75 baht',add:1}],
+    back:[
+     {m:'Canal boat',g:'transit',d:'Panfa Leelard pier, a short walk from Thipsamai, back to Pratunam Pier. The last boat on Saturdays is reported between 19:00 and 19:30, and sources differ',t:'16 to 26 baht',add:1,pick:'Fastest and cheapest way home if you finish dinner early enough.'},
+     {m:'Grab',g:'driving',d:'After dark the roads are quieter. Split four ways',t:'48 min'},
+     {m:'Bus',g:'transit',d:'Bus 60 from opposite Phan Fa Pier',t:'45 min'}]},
+   {t:'After dinner, optional',p:'khaosan',opt:true,h:'Khao San Road',flag:['open','Added'],note:'The backpacker street: street food, bars, loud music. Free to walk. Only if you still have energy, because it means a Grab home.',from:'thipsamai',ways:[
+     {m:'Walk',g:'walking',d:'From Thipsamai, past Democracy Monument',t:'about 15 to 20 min · free',add:1,pick:'Short, lit and busy in the evening.'},
+     {m:'MuvMi',g:'driving',d:'Electric tuk-tuk booked in the MuvMi app, about 1.3 km. It stops at 22:00, so book before then. Reported fares run about 15 to 75 baht, shown in the app',t:'about 8 min · 15 to 75 baht',add:1}],
+    back:[
+     {m:'Grab',g:'driving',d:'The canal boats have stopped by then. Split four ways',t:'about 25 min',add:1,pick:'The only comfortable way home late at night.'}]}
+  ]},
+ {id:'sun-3',dow:'Sun',d:3,date:'Sun 3 Jan',title:'Market, malls, Chinatown',
+  sum:'A market morning, shopping, then Chinatown for dinner.',
+  route:['home','chatuchak','union','siam','yaowarat','home'],
+  tips:[
+   {h:'Reordered to save about an hour',items:['Your printed plan ran Chatuchak, Siam, Union Mall, Yaowarat. Union Mall is one stop past Chatuchak, so that order sends you north twice.','This order goes north once, then works south: Chatuchak, Union Mall, Siam, Yaowarat.','Siam is one BTS stop from the hotel. Drop the shopping bags and rest before dinner.','Go to Chatuchak early. By midday it is hot and packed, and the malls are air-conditioned.']},
+   {h:'Budget, per person',items:['No entry fees today.','Printed train fares: 107 baht (43 to Chatuchak, 64 to Siam), plus two short rides with no printed fare.','Shopping and food are the real spend. Chatuchak is cash and bargaining.']},
+   {h:'Option: Chao Phraya dinner cruise',items:['A sunset buffet cruise is an easy evening: Royal Galaxy Cruise, about 699 baht (about ₱1,100) via Klook, 4 to 6pm, buffet with a live band.','Meeting point is near ICONSIAM, pier 1.']}],
+  stops:[
+   {t:'Go early',p:'chatuchak',h:'Chatuchak Weekend Market',note:'Only on weekends, so today works. Thousands of stalls.',from:'home',ways:[
+     {m:'BTS',g:'transit',d:'Sukhumvit Line, Ratchathewi to Mo Chit',t:'40 min · 43 baht',pick:'Direct, no changes, above the traffic.'},
+     {m:'Grab',g:'driving',d:'Last resort',t:'57 min',last:1}]},
+   {t:'Late morning',p:'union',h:'Union Mall',note:'For clothes, locals go here: cheaper and fixed-price, over Platinum Mall.',from:'chatuchak',ways:[
+     {m:'BTS',g:'transit',d:'One stop, Mo Chit to Ha Yaek Lat Phrao. Or MRT one stop, Chatuchak Park to Phahon Yothin',t:'',add:1,pick:'One stop, a few minutes.'}]},
+   {t:'Afternoon',p:'siam',h:'Siam: Siam Paragon and MBK',note:'The malls. MBK is an 11 min walk from Siam station.',from:'union',ways:[
+     {m:'BTS',g:'transit',d:'Sukhumvit Line, Ha Yaek Lat Phrao to Siam, direct',t:'41 min · 64 baht',pick:'Direct. The time and fare are the printed ones for the same ride the other way.'},
+     {m:'Grab',g:'driving',d:'Last resort',t:'59 min',last:1}]},
+   {t:'Evening',p:'yaowarat',h:'Yaowarat (Chinatown)',note:'The street-food strip, at its best after dark with the neon signs on.',from:'siam',ways:[
+     {m:'MRT',g:'transit',d:'BTS Siam to Sala Daeng, walk to MRT Si Lom, Blue Line to Wat Mangkon, which exits onto Yaowarat',t:'',add:1,pick:'Beats the evening traffic around Siam.'},
+     {m:'Grab',g:'driving',d:'A short ride, easier on tired feet. Split four ways',t:'',add:1}],
+    back:[
+     {m:'Grab',g:'driving',d:'Late evening, door to door',t:'up to 1 hr'},
+     {m:'Bus',g:'transit',d:'Bus 73',t:'51 min'},
+     {m:'MRT + BTS',g:'transit',d:'MRT Wat Mangkon to Si Lom, BTS Sala Daeng to Siam, then to Ratchathewi',via:'mrthome',t:'',add:1}]}
+  ]},
+ {id:'mon-4',dow:'Mon',d:4,date:'Mon 4 Jan',title:'Open day',open:true,
+  sum:'A free day, not locked in. Pick one.',
+  route:[],
+  tips:[{h:'How they compare',items:['Cheapest day trip: Ayutthaya by train, about 70 to 125 baht each way on rapid or express trains. A commuter service launched in 2026 costs up to 50 baht.','Most tiring: Pattaya. The bus is about 120 to 145 baht each way but takes about 2.5 hours each way.','Easiest on energy and money: stay in Bangkok.','Floating market and railway market tour: very roughly 700 to 1,200 baht each, plus a paddle-boat ride at the market, often 150 to 200 baht each, and food. Prices not confirmed.','Jodd Fairs evening: free entry, about 120 baht each for the return train, plus what you eat and buy.','Safari World is closed on Mondays, so it sits under Tue 5 Jan instead. The Bangkok Art and Culture Centre is closed Mondays too.']}],
+  stops:[
+   {t:'Option A',p:'ayutthaya',opt:true,h:'Ayutthaya',note:'The old capital\'s temple ruins.',from:'home',ways:[
+     {m:'Train',g:'transit',d:'By train or tour. Check which Bangkok station your train leaves from',t:'about 1.5 hr · 70 to 125 baht',pick:'The cheap way, and the ride is part of the day.'}]},
+   {t:'Option B',p:'pattaya',opt:true,h:'Pattaya',note:'Sanctuary of Truth (all-wood temple), Nong Nooch Garden, Terminal 21 mall, the Big Buddha, a beach.',from:'home',ways:[
+     {m:'Bus',g:'transit',d:'Buses leave from Ekkamai, the Eastern Bus Terminal, on the BTS. Your printed plan said about 2 hours',t:'about 2.5 hr · 120 to 145 baht',add:1}]},
+   {t:'Option C',p:'icon',opt:true,h:'Stay in Bangkok',note:'A cafe day, a massage, ICONSIAM. See the Near hotel tab for short walks.',from:'home',ways:[
+     {m:'BTS + boat',g:'transit',d:'To ICONSIAM: BTS to Saphan Taksin, then the shuttle boat from Sathorn Pier, about 8 to 12 baht',t:'',add:1,pick:'River views for about the same money.'},
+     {m:'BTS',g:'transit',d:'Ratchathewi to Siam, Silom Line to Krung Thon Buri, Gold Line to Charoen Nakhon',via:'gold',t:'1 hr · 77 baht'}]},
+   {t:'Option D',p:'floating',opt:true,h:'Floating market and railway market',flag:['open','Added'],note:'Damnoen Saduak floating market and the Maeklong market where a train runs through the stalls. About 1.5 to 2 hours out of Bangkok, so it is a 6 to 8 hour trip, usually leaving 07:30 to 08:30.',from:'home',ways:[
+     {m:'Tour',g:'driving',d:'A join-in van tour booked on Klook or KKday, timed to catch the train. Many meet at MRT Thailand Cultural Centre. I could not confirm a current price: expect very roughly 700 to 1,200 baht each, and check what is included',t:'6 to 8 hr',add:1,pick:'The two markets are far apart and the train times shift. A tour handles both.'},
+     {m:'Grab',g:'driving',d:'A private car for the day costs far more. Only worth it if you want your own timing',t:'',add:1,last:1}]},
+   {t:'Evening add-on',p:'jodd',opt:true,h:'Jodd Fairs night market',flag:['open','Added'],note:'Food stalls and cheap shopping, open about 17:00 to midnight or 01:00. It is now on Ratchadaphisek Road next to Big C. The old Rama 9 site has closed, so ignore maps that still show it there.',from:'home',ways:[
+     {m:'BTS + MRT',g:'transit',d:'BTS Ratchathewi to Asok, 35 baht. Change to the MRT at Sukhumvit and ride 3 stops to Thailand Cultural Centre, about 25 baht. Then a short walk',t:'about 40 min · about 60 baht',add:1,pick:'Above and below the evening traffic, and the station is beside the market.'},
+     {m:'Grab',g:'driving',d:'Slow at rush hour',t:'about 30 min',add:1,last:1}]}
+  ]},
+ {id:'tue-5',dow:'Tue',d:5,date:'Tue 5 Jan',title:'Pasalubong and loose ends',open:true,
+  sum:'Last full day, not locked in. Good for pasalubong and loose ends.',
+  route:['home','platinum'],
+  tips:[{h:'Best schedule',items:['Platinum Mall in the morning, then carry the shopping back to the hotel before going anywhere else.','Choose one for the afternoon. Terminal 21 is half the travel time. ICONSIAM has the river, and the dinner cruise meets at its pier, 4 to 6pm.']},
+   {h:'Optional extras, per person',items:['Mahanakhon SkyWalk: about 1,300 to 1,800 baht a ticket by the sources I found, plus about 80 baht for the return train. Baiyoke Sky near the hotel is a far cheaper view.','Asiatique: free entry and a free boat, so about 100 baht for the return train, plus dinner. The Ferris wheel is extra.']},
+   {h:'If you want the safari',items:['Safari World was not in your printed plan. It is closed on Mondays, so today is the only open day it fits.','It is a full day: it replaces the shopping plan. Go for opening at 09:00. Shows are listed from about 10:15.','Cost each: combined tickets online from about 1,020 baht (counter about 1,000 safari park, 1,300 marine park), plus a Grab split four ways.']}],
+  stops:[
+   {t:'Morning',p:'platinum',h:'Platinum Mall',note:'Cheap bags and luggage, like Divisoria. Union Mall for clothes.',from:'home',ways:[
+     {m:'Walk',g:'walking',d:'From the hotel',t:'11 min',pick:'Close enough to go twice.'}]},
+   {t:'Either',p:'icon',opt:true,h:'ICONSIAM riverside',note:'One choice for the afternoon.',from:'home',ways:[
+     {m:'BTS + boat',g:'transit',d:'BTS Ratchathewi to Siam, Silom Line to Saphan Taksin, then the ICONSIAM shuttle boat from Sathorn Pier, about 8 to 12 baht',t:'',add:1,pick:'River views for about the same money.'},
+     {m:'BTS',g:'transit',d:'Ratchathewi to Siam, Silom Line to Krung Thon Buri, Gold Line to Charoen Nakhon',via:'gold',t:'1 hr · 77 baht'},
+     {m:'Grab',g:'driving',d:'Last resort',t:'up to 1 hr 16',last:1}]},
+   {t:'Or',p:'t21',opt:true,h:'Terminal 21 Asok',note:'The themed floors and the cheap food court.',from:'home',ways:[
+     {m:'BTS',g:'transit',d:'Sukhumvit Line, Ratchathewi to Asok, direct',t:'31 min · 35 baht',pick:'Direct, and the mall is joined to the station.'},
+     {m:'Grab',g:'driving',d:'Last resort',t:'54 min',last:1}]},
+   {t:'Or, a full day',p:'safari',opt:true,h:'Safari World',flag:['open','Added'],note:'A drive-through safari park and a marine park with shows. Listed hours are 09:00 to about 16:30 on weekdays. Check the official site before you go.',from:'home',ways:[
+     {m:'Grab',g:'driving',d:'No train goes there. A Grab or taxi, split four ways. Tolls are extra',t:'',add:1,pick:'The only practical way.'}]},
+   {t:'Or, for the view',p:'mahanakhon',opt:true,h:'Mahanakhon SkyWalk',flag:['open','Added'],note:'Glass-floor rooftop on one of the tallest towers in Thailand. Listed hours are 10:00 to 19:00. It is the costly option: sources I found put standard tickets at about 1,300 baht and sunset slots at about 1,800, with cheaper deals on booking apps. Check before you commit.',from:'home',ways:[
+     {m:'BTS',g:'transit',d:'Ratchathewi to Siam, change to the Silom Line, 2 stops to Chong Nonsi. The tower is joined to the station',t:'about 25 min · about 40 baht',add:1,pick:'Direct to the door, no traffic.'},
+     {m:'Grab',g:'driving',d:'Last resort',t:'',add:1,last:1}]},
+   {t:'Evening, optional',p:'asiatique',opt:true,h:'Asiatique The Riverfront',flag:['open','Added'],note:'Open-air night market in old riverside warehouses, with a Ferris wheel. Free entry, open from late afternoon. Good for a last dinner by the river.',from:'home',ways:[
+     {m:'BTS + boat',g:'transit',d:'BTS Ratchathewi to Siam, Silom Line to Saphan Taksin, about 50 baht. Then the free Asiatique shuttle boat from Sathorn Pier, reported to run 16:00 to about 23:00 or 23:30 every 15 to 30 minutes',t:'about 50 min · about 50 baht',add:1,pick:'A free river ride at night, and the train skips the traffic.'},
+     {m:'Grab',g:'driving',d:'Easier coming home late. My estimate is 150 to 250 baht a car',t:'about 35 min',add:1,last:1}]},
+   {t:'Evening',h:'A massage, a last Thai meal, then pack',note:'Pack for the 6 Jan flight.'}
+  ]},
+ {id:'wed-6',dow:'Wed',d:6,date:'Wed 6 Jan',title:'Fly home',
+  sum:'The day is free until the evening. Leave the hotel by 18:00.',
+  route:['home','dmk'],
+  tips:[{h:'Best schedule',items:['Ask the hotel to hold your bags after checkout.','Stay close today. The Near hotel tab has short walks that cost little and will not risk the flight.','18:00 is rush hour. If you go by car, leave earlier.']}],
+  stops:[
+   {t:'18:00',p:'home',h:'Leave the hotel',note:'Be at Don Mueang by 19:15.'},
+   {t:'21:15',p:'dmk',h:'Cebu Pacific 5J 5965 to Davao',flag:['ok','Booked'],note:'Don Mueang Terminal 1. Lands Davao 02:50 Thu 7 Jan.',from:'home',ways:[
+     {m:'Transit',g:'transit',d:'Public transport. Leave by 18:00',t:'about 1 hr',pick:'Not exposed to rush-hour traffic, which matters with a flight to catch.'},
+     {m:'Grab',g:'driving',d:'Easier with luggage, but leave by about 17:30 for the traffic. Split four ways. Tolls are extra',t:'54 min'}]}
+  ]},
+ {id:'near',near:true,date:'Any time',title:'Near the hotel',
+  sum:'Short walks from the hotel for arrival night, gaps, and the last day. Tap Walk on any place for the live walking time.',
+  route:[],
+  tips:[{h:'An easy loop for Wed 6 Jan',items:['Pratunam Market, chicken rice for lunch, CentralWorld for the air-con, Erawan Shrine, then back to rest before 18:00.']}],
+  stops:[
+   {t:'Transport',p:'pier',h:'Pratunam Pier, canal boats',note:'Khlong Saen Saep boats to the old town (west) and Sukhumvit (east). Your shortcut on Saturday.'},
+   {t:'Shopping',p:'platinum',h:'Platinum Mall',note:'Wholesale fashion, bags and luggage, with a food court.'},
+   {t:'Shopping',p:'market',h:'Pratunam Market',note:'Street clothes market. Busiest in the morning.'},
+   {t:'Food',p:'goang',h:'Go-Ang Pratunam Chicken Rice',note:'The well-known Hainanese chicken rice shop with staff in pink. Cheap. Expect a queue.'},
+   {t:'View',p:'baiyoke',h:'Baiyoke Sky observation deck',note:'City view from one of Bangkok\'s tallest towers. Paid entry.'},
+   {t:'Mall',p:'cworld',h:'CentralWorld',note:'Huge air-conditioned mall with plenty of food.'},
+   {t:'Free',p:'erawan',h:'Erawan Shrine',note:'A busy street-corner shrine, often with traditional dancers. Free.'},
+   {t:'Mall',p:'siam',h:'Siam Paragon and MBK',note:'One BTS stop from Ratchathewi, or a longer walk.'},
+   {t:'Culture',p:'jim',h:'Jim Thompson House',note:'A teak house museum and garden by the canal. Paid entry.'},
+   {t:'Free',p:'bacc',h:'Bangkok Art and Culture Centre',note:'Free contemporary art, beside National Stadium BTS. Closed Mondays.'}
+  ].map(s=>Object.assign(s,{from:'home',ways:[{m:'Walk',g:'walking',d:'From the hotel',t:''}]}))}
+];
+/* Reordered plan (1 Jan): days grouped by area so each day stays in one part of town, with the heavy days spread out and a rest block in each. Built from the stops defined above. */
+(function(){
+  const D={};DAYS.forEach(d=>D[d.id]=d);
+  const old={};DAYS.forEach(d=>d.stops.forEach(s=>{if(s.p&&!old[d.id+'/'+s.p])old[d.id+'/'+s.p]=s}));
+  const T=(k,o)=>Object.assign({},old[k],o||{});
+  const rest=(t,h,note)=>({t,h,note});
+  const tip=(id,h)=>(D[id].tips||[]).find(x=>x.h===h);
+  const massage=D['tue-5'].stops.find(s=>!s.p);
+  const tdac=tip('fri-1','Before immigration'),muvmi=tip('sat-2','MuvMi electric tuk-tuk'),temple=tip('sat-2','Temple-day tips'),safariTip=tip('tue-5','If you want the safari'),cruise=tip('sun-3','Option: Chao Phraya dinner cruise'),compare=tip('mon-4','How they compare');
+
+  let d=D['fri-1'];
+  d.title='Arrive and settle in';d.sum='Fly in from Kuala Lumpur, check in, and keep the first night close to the hotel.';d.route=['dmk','home','cworld'];
+  d.tips=[tdac,{h:'Why tonight is light',items:['ICONSIAM is an hour each way. It now sits on Tue 5 Jan, paired with the river, so tonight loses nothing.','Tomorrow starts at the market at 09:00. An early night pays off.']},{h:'Budget, per person',items:['Airport to hotel: about 73 baht by bus and BTS, or 100 to 145 baht in a taxi split four ways.','Dinner near the hotel: Go-Ang chicken rice is about 50 to 80 baht a plate by my estimate. Mall food courts cost a little more.']}];
+  d.stops=[T('fri-1/dmk'),T('fri-1/home'),
+    {t:'Evening',p:'cworld',h:'Dinner near the hotel',note:'CentralWorld food floors, or Go-Ang chicken rice at Pratunam on the way. Both are a short walk. Then an early night.',from:'home',ways:[
+      {m:'Walk',g:'walking',d:'South down Ratchaprarop Road, about 1 km',t:'about 12 min · free',add:1,pick:'Nothing to plan after a flight.'}]},
+    T('fri-1/icon',{t:'Only if you have energy',opt:true,note:'Moved to Tue 5 Jan. Still possible tonight if you land early and feel fresh.'})];
+
+  d=D['sat-2'];
+  d.title='North: market morning, easy evening';d.sum='Chatuchak at opening, Union Mall next door, then a real rest. The evening stays close to the hotel.';d.route=['home','chatuchak','union','home'];
+  d.tips=[{h:'Why this order',items:['Your shared plan had the temple day today. It moved to Mon 4 Jan: the palace is quieter on a weekday and the canal boat home runs later.','Chatuchak and Union Mall are one train stop apart, on the same line as the hotel, so the whole morning is one trip north and back.','The afternoon rest is deliberate. It is the day after travel.']},
+    {h:'Timeline',items:['08:30 leave the hotel. 09:00 to 12:00 Chatuchak. 12:15 to 14:00 Union Mall and lunch.','14:30 to 17:30 rest at the hotel.','18:00 onward: Siam on foot, or Jodd Fairs by train. Pick one.']},
+    {h:'Budget, per person',items:['No entry fees today.','Trains: 43 baht to Chatuchak, a few baht for the one stop to Union Mall, about 47 baht back by my estimate. About 100 baht in all.','Evening: Siam is free to reach on foot. Jodd Fairs is about 120 baht return.','Shopping and food are the real spend. Chatuchak is cash and bargaining.']}];
+  d.stops=[T('sun-3/chatuchak',{t:'08:30 leave · 09:00 to 12:00',note:'Open Saturday and Sunday. Thousands of stalls. Be there at opening, before the heat.'}),
+    T('sun-3/union',{t:'12:15 to 14:00',note:'For clothes, locals go here: cheaper and fixed-price. Have lunch in the air-con.'}),
+    {t:'14:30 to 17:30',p:'home',h:'Rest at the hotel',note:'Drop the shopping, shower, nap.',from:'union',ways:[
+      {m:'BTS',g:'transit',d:'Sukhumvit Line, Ha Yaek Lat Phrao to Ratchathewi, direct',t:'about 25 min · about 47 baht',add:1,pick:'Direct and air-conditioned.'}]},
+    {t:'18:00, the easy option',p:'siam',opt:true,h:'Siam Paragon and MBK',note:'Dinner at the Paragon food hall and a wander. Close enough to walk home whenever you are done.',from:'home',ways:[
+      {m:'Walk',g:'walking',d:'South down Phaya Thai Road, about 1.4 km',t:'about 20 min · free',add:1,pick:'No tickets, no last train to think about.'},
+      {m:'BTS',g:'transit',d:'One stop, Ratchathewi to Siam. About 17 baht by my estimate',t:'about 5 min',add:1}]},
+    T('mon-4/jodd',{t:'18:00, the livelier option'})];
+
+  d=D['sun-3'];
+  d.title='Close to home, then Chinatown';d.sum='A slow morning on foot near the hotel, a rest, then Ong Ang and Chinatown, which sit side by side.';d.route=['home','jim','siam','home','ongang','yaowarat','home'];
+  d.tips=[{h:'Why this order',items:['Jim Thompson House and Siam are both walkable from the hotel, so the morning needs no transport.','Ong Ang and Yaowarat are about 600 m apart. Ong Ang only runs Friday to Sunday, so it moved here from the temple day.','The canal boat gets you across town on the way out. It stops around 18:00 on Sunday, so the way home is the MRT or a Grab.']},
+    {h:'Timeline',items:['Sleep in. 10:30 to 12:00 Jim Thompson House. 12:00 to 15:00 lunch and the Siam malls.','15:00 to 16:15 rest at the hotel.','16:30 leave. 17:15 to 18:00 Ong Ang. 18:00 to 21:00 Yaowarat. Be at the MRT by 23:00 at the latest.']},
+    {h:'Budget, per person',items:['Jim Thompson House: 250 baht, or 150 baht for ages 10 to 21.','Canal boat out: 16 to 26 baht. Fruit shake at Ong Ang: 50 baht.','Home: about 60 baht by MRT and BTS by my estimate, or a Grab split four ways.','About 380 to 390 baht each before food.']}];
+  d.stops=[
+    {t:'10:30 to 12:00',p:'jim',h:'Jim Thompson House',note:'A shaded teak house and garden. A gentle start after the market day.',from:'home',ways:[
+      {m:'Walk',g:'walking',d:'West along Phetchaburi Road, then down Kasem San 2 lane, about 1.2 km',t:'about 15 min · free',add:1,pick:'Close enough to skip transport.'}]},
+    {t:'12:00 to 15:00',p:'siam',h:'Siam: lunch and the malls',note:'Siam Paragon food hall for lunch, MBK for bargains. The Bangkok Art and Culture Centre is across the road and free, if someone prefers art.',from:'jim',ways:[
+      {m:'Walk',g:'walking',d:'Along the covered skywalk from National Stadium station',t:'about 10 min · free',add:1,pick:'Shaded the whole way.'}]},
+    {t:'15:00 to 16:15',p:'home',h:'Rest at the hotel',note:'Drop the bags and cool off before the evening.',from:'siam',ways:[
+      {m:'BTS',g:'transit',d:'One stop, Siam to Ratchathewi. About 17 baht by my estimate',t:'about 5 min',add:1,pick:'Saves your legs for Chinatown.'},
+      {m:'Walk',g:'walking',d:'Up Phaya Thai Road, about 1.4 km',t:'about 20 min · free',add:1}]},
+    T('sat-2/ongang',{t:'16:30 leave · 17:15 to 18:00',note:'Lola\'s famous 50-baht fruit shake, canal-side street art and food stalls. It runs Friday to Sunday, so today is the last chance.',from:'home',ways:[
+      {m:'Canal boat',g:'transit',d:'Pratunam Pier to Panfa Leelard, the last stop, then walk south about 1.3 km or take a MuvMi. Sunday boats stop around 18:00, so this only works on the way out',t:'about 40 min · 16 to 26 baht',add:1,pick:'No traffic, and the cheapest way across town.'},
+      {m:'BTS + MRT',g:'transit',d:'BTS Ratchathewi to Siam, Silom Line to Sala Daeng, walk to MRT Si Lom, Blue Line 4 stops to Sam Yot, beside the canal',via:'samyot',t:'about 45 min · about 70 baht',add:1},
+      {m:'Grab',g:'driving',d:'About 5 km. My estimate is 100 to 160 baht a car',t:'about 25 min',add:1,last:1}]}),
+    T('sun-3/yaowarat',{t:'18:00 to 21:00',from:'ongang',ways:[
+      {m:'Walk',g:'walking',d:'East from the canal onto Yaowarat Road, about 600 m',t:'about 8 min · free',add:1,pick:'They are next to each other.'}]})];
+
+  d=D['mon-4'];
+  d.title='Old town: temples and the river';d.open=false;d.sum='The three temples in the morning, the hottest hours indoors, then sunset on the Golden Mount and Pad Thai next door.';d.route=['home','palace','watpho','watarun','saket','thipsamai','home'];
+  d.tips=[{h:'Why this order',items:['Everything today is inside the old town, so after the boat in it is all short walks, one ferry and one tuk-tuk hop.','Moved here from Saturday: a weekday means fewer people at the Grand Palace, and the canal boat home runs until about 20:00.','The Golden Mount, Thipsamai and the canal boat pier are within a 10-minute walk of each other, so the evening ends where the ride home starts.']},
+    {h:'Timeline',items:['07:45 leave. 08:30 to 10:30 Grand Palace. 10:45 to 12:00 Wat Pho.','12:00 to 14:00 lunch and a massage, out of the heat.','14:15 to 16:00 Wat Arun. Cross back by ferry before 18:00.','17:00 to 18:15 Golden Mount for sunset. 18:30 to 19:30 dinner at Thipsamai. Boat home by about 19:45, or a Grab.']},
+    {h:'Budget, per person',items:['Entry fees: about 1,100 baht (Grand Palace 500, Wat Pho 300, Wat Arun 200, Golden Mount about 100).','Transport: canal boat 16 to 26 baht each way, ferry 5 to 7 baht each way, plus one or two MuvMi hops at a reported 15 to 75 baht each.','A Thai massage at Wat Pho is extra. I have not checked its current price.','So about 1,150 to 1,300 baht each before food and the massage.']},
+    muvmi,temple];
+  d.stops=[T('sat-2/palace',{t:'07:45 leave · 08:30 to 10:30'}),T('sat-2/watpho',{t:'10:45 to 12:00'}),
+    rest('12:00 to 14:00','Lunch and a Thai massage','Eat near Tha Tien pier, then a massage at the Wat Pho school. These are the hottest hours, so spend them indoors.'),
+    T('sat-2/watarun',{t:'14:15 to 16:00'}),
+    T('sat-2/saket',{t:'17:00 to 18:15',opt:false,h:'Golden Mount (Wat Saket)',from:'watarun',ways:[
+      {m:'Ferry + MuvMi',g:'driving',d:'Ferry back to Tha Tien, then a MuvMi tuk-tuk about 3 km across the old town. Reported fares run about 15 to 75 baht',t:'about 25 min · 5 to 7 baht, plus MuvMi',add:1,pick:'Too far to walk in the afternoon heat, and MuvMi covers the whole old town.'},
+      {m:'Grab',g:'driving',d:'From Tha Tien after the ferry',t:'about 15 min',add:1,last:1}]}),
+    T('sat-2/thipsamai',{t:'18:30 to 19:30',from:'saket',ways:[
+      {m:'Walk',g:'walking',d:'South down Maha Chai Road from the Golden Mount',t:'about 10 min · free',add:1,pick:'Short and flat.'}],
+     back:[
+      {m:'Canal boat',g:'transit',d:'Panfa Leelard pier, beside the Golden Mount, back to Pratunam Pier. Weekday boats are reported to run until about 20:00 or 20:30. Be at the pier by 19:45',t:'about 15 min · 16 to 26 baht',add:1,pick:'Fastest and cheapest way home, and it runs later on a weekday.'},
+      {m:'Grab',g:'driving',d:'If dinner runs late. Split four ways',t:'48 min'},
+      {m:'Bus',g:'transit',d:'Bus 60 from opposite Phan Fa Pier',t:'45 min'}]}),
+    T('sat-2/khaosan',{t:'After dinner, optional'})];
+
+  d=D['tue-5'];
+  d.title='Shopping, then the river';d.sum='Pasalubong in the morning a short walk from the hotel, a rest, then the river for the last evening.';d.route=['home','platinum','home','icon'];
+  d.tips=[{h:'Why this order',items:['Platinum Mall is a walk from the hotel, so the shopping comes home before you go anywhere else.','ICONSIAM and Asiatique both use Sathorn Pier, so the river evening is one trip with an optional second stop.','The fountain show at ICONSIAM is listed at about 19:00 and 20:00.']},
+    {h:'Timeline',items:['09:30 to 12:00 Platinum Mall. 12:00 to 15:00 lunch, drop the bags, rest, start packing.','15:30 leave. 16:30 to 19:30 ICONSIAM, with the 19:00 fountain show.','Optional: boat on to Asiatique. Be on a boat back by 22:30 for the last trains.']},
+    {h:'Budget, per person',items:['ICONSIAM: free to enter. About 60 baht each way by BTS and shuttle boat, by my estimate.','Asiatique add-on: free entry, free boat from Sathorn Pier.','Swaps: Terminal 21 is 35 baht each way. Mahanakhon SkyWalk is about 1,300 to 1,800 baht a ticket.']},
+    cruise,
+    {h:'If you want a day trip instead',items:['The temple day took Monday, so a day trip now replaces today, and the shopping moves to Wednesday morning. Platinum Mall opens at 09:00 and is a walk from the hotel.','Realistically it is one of these, not two.'].concat(compare?compare.items.filter(x=>!/Safari World is closed|Jodd Fairs/.test(x)):[])},
+    safariTip].filter(Boolean);
+  d.stops=[T('tue-5/platinum',{t:'09:30 to 12:00'}),
+    rest('12:00 to 15:00','Lunch, drop the bags, rest','Carry the shopping back to the hotel and start packing for tomorrow.'),
+    T('tue-5/icon',{t:'15:30 leave · 16:30 to 19:30',opt:false,h:'ICONSIAM riverside',note:'Arrive by boat, eat at SookSiam, and stay for the fountain show.'}),
+    T('tue-5/asiatique',{t:'After ICONSIAM, optional',from:'icon',ways:[
+      {m:'Boat',g:'transit',d:'ICONSIAM shuttle boat back to Sathorn Pier, about 8 to 12 baht, then the free Asiatique shuttle boat from the same pier',t:'about 30 min · 8 to 12 baht',add:1,pick:'Both boats use Sathorn Pier, so it is one easy change on the water.'}]}),
+    T('tue-5/t21',{t:'Or, in place of ICONSIAM'}),T('tue-5/mahanakhon',{t:'Or, in place of ICONSIAM'}),
+    T('tue-5/safari',{t:'Or swap the whole day'}),T('mon-4/ayutthaya',{t:'Or swap the whole day'}),T('mon-4/pattaya',{t:'Or swap the whole day'}),T('mon-4/floating',{t:'Or swap the whole day'}),
+    massage].filter(Boolean);
+
+  d=D['wed-6'];
+  d.tips=[{h:'Best schedule',items:['Ask the hotel to hold your bags after checkout. I have not confirmed that they do.','Stay within walking distance today. Everything below is under 15 minutes from the hotel.','18:00 is rush hour. If you go to the airport by car, leave by 17:30.']}];
+  d.stops=[rest('By noon','Check out and leave the bags','Ask the front desk for the checkout time and to store the luggage.'),
+    {t:'12:00 to 16:30',p:'cworld',h:'A last loop near the hotel',note:'Pratunam Market and Go-Ang chicken rice for lunch, CentralWorld for the air-con, Erawan Shrine on the corner. See the Near hotel tab for each. Back at the hotel by 17:00.',from:'home',ways:[
+      {m:'Walk',g:'walking',d:'South down Ratchaprarop Road, about 1 km',t:'about 12 min · free',add:1,pick:'Nothing today should depend on a train or a car.'}]}].concat(D['wed-6'].stops);
+})();
+/* Swaps the group chose from the worth-it scores */
+(()=>{
+  const day=id=>DAYS.find(d=>d.id===id),tip=(d,h,items)=>{const t=(d.tips||[]).find(x=>x.h===h);if(t)t.items=items};
+  const sat=day('sat-2'),S=p=>sat.stops.find(s=>s.p===p),chat=S('chatuchak'),union=S('union'),rest=S('home'),siam=S('siam'),jodd=S('jodd');
+  if(chat&&union&&rest&&siam&&jodd){
+    chat.t='08:30 leave · 09:00 to 12:30';chat.note+=' Have lunch at the market, or at Or Tor Kor across the road.';
+    rest.t='13:00 to 17:15';rest.from='chatuchak';rest.ways=[{m:'BTS',g:'transit',d:'Sukhumvit Line, Mo Chit to Ratchathewi, direct',t:'40 min · 43 baht',pick:'Direct and air-conditioned.'},{m:'Grab',g:'driving',d:'Last resort',t:'up to 1 hr',last:1}];
+    jodd.opt=false;jodd.flag=null;jodd.t='17:30 leave · 18:00 to 21:00';
+    siam.opt=true;siam.t='Fallback if you are tired';
+    union.opt=true;union.t='Optional, 12:30';union.note='Skip it unless you want air-con and a cheap lunch. One train stop from Chatuchak.';
+    sat.stops=[chat,rest,jodd,siam,union];sat.route=['home','chatuchak','home','jodd','home'];
+    sat.title='North: market morning, night market evening';sat.sum='Chatuchak at opening, a long rest, then Jodd Fairs night market.';
+    tip(sat,'Timeline',['08:30 leave the hotel.','09:00 to 12:30 Chatuchak and lunch.','13:00 to 17:15 rest at the hotel.','17:30 leave.','18:00 to 21:00 Jodd Fairs.','Be on the MRT home by 23:00.']);
+    tip(sat,'Budget, per person',['No entry fees today.','Trains to Chatuchak and back: 86 baht.','Jodd Fairs and back: about 120 baht.','About 210 baht on transport. Food and shopping are the real spend.']);
+  }
+  const sun=day('sun-3'),U=p=>sun.stops.find(s=>s.p===p),jim=U('jim'),si=U('siam'),hm=U('home'),og=U('ongang'),yao=U('yaowarat');
+  if(jim&&si&&hm&&og&&yao){
+    si.t='12:00 to 14:30';
+    const era={p:'erawan',h:'Erawan Shrine',t:'14:40 to 15:00',from:'siam',note:'Ten minutes at the busy street-corner shrine, often with dancers. Free.',
+      ways:[{m:'Walk',g:'walking',d:'East from Siam, mostly along the covered skywalk, about 800 m',t:'about 10 min · free',pick:'Shaded and above the traffic.'},{m:'BTS',g:'transit',d:'One stop, Siam to Chit Lom. About 17 baht by my estimate',t:'about 3 min'}]};
+    hm.t='15:20 to 16:45';hm.from='erawan';hm.ways=[{m:'Walk',g:'walking',d:'North up Ratchadamri Road past CentralWorld, about 1.5 km',t:'about 20 min · free',pick:'Covered walkway as far as CentralWorld.'},{m:'BTS',g:'transit',d:'Chit Lom to Siam, then one stop to Ratchathewi. About 25 baht by my estimate',t:'about 12 min'},{m:'Grab',g:'driving',d:'A short hop, slow in traffic',t:'about 10 min',last:1}];
+    yao.t='17:00 leave · 17:40 to 21:00';yao.from='home';yao.ways=[{m:'BTS + MRT',g:'transit',d:'BTS Ratchathewi to Siam, Silom Line to Sala Daeng, walk to MRT Si Lom, Blue Line to Wat Mangkon',via:'mrtout',t:'about 40 min · about 60 baht',pick:'No traffic, and the station is on the food street.'},{m:'Canal boat',g:'transit',d:'Pratunam Pier to Panfa Leelard, then walk about 2 km or take a MuvMi. Sunday boats stop around 18:00',t:'about 45 min · 16 to 26 baht'},{m:'Grab',g:'driving',d:'Door to door',t:'about 25 min',last:1}];
+    og.opt=true;og.t='Optional, 8 minutes from Chinatown';og.from='yaowarat';og.ways=[{m:'Walk',g:'walking',d:'West along Yaowarat Road to the canal, about 600 m',t:'about 8 min · free',pick:'Only if it looks lively.'}];
+    sun.stops=[jim,si,era,hm,yao,og];sun.route=['home','jim','siam','erawan','home','yaowarat','home'];
+    sun.title='Close to home, then Chinatown';sun.sum='A slow morning on foot near the hotel, a short shrine stop, a rest, then Chinatown.';
+    tip(sun,'Timeline',['Sleep in.','10:30 to 12:00 Jim Thompson House.','12:00 to 14:30 lunch and the Siam malls.','14:40 to 15:00 Erawan Shrine.','15:20 to 16:45 rest at the hotel.','17:00 leave.','17:40 to 21:00 Yaowarat.','Be at the MRT by 23:00 at the latest.']);
+    tip(sun,'Budget, per person',['Jim Thompson House: 250 baht, or 150 baht for ages 10 to 21.','Erawan Shrine: free.','Chinatown and back: about 120 baht by MRT and BTS by my estimate, or a Grab split four ways.','About 370 baht each before food.']);
+  }
+})();
+const REAL=DAYS.filter(d=>!d.near);
+
+const RIVER=[[13.8250,100.5080],[13.8120,100.5140],[13.7950,100.5150],[13.7800,100.5060],[13.7690,100.4965],[13.7620,100.4915],[13.7530,100.4882],[13.7450,100.4905],[13.7405,100.4940],[13.7385,100.4985],[13.7358,100.5060],[13.7322,100.5110],[13.7288,100.5128],[13.7250,100.5125],[13.7195,100.5130],[13.7100,100.5085],[13.7010,100.5010]];
+const LINES=[
+ [['Ha Yaek Lat Phrao',13.8165,100.5618,1],['Mo Chit',13.8023,100.5538,1],['Saphan Khwai',13.7937,100.5497],['Ari',13.7797,100.5446],['Victory Monument',13.7628,100.5371,1],['Phaya Thai',13.7569,100.5338],['Ratchathewi',13.7519,100.5316,1],['Siam',13.7456,100.5342,1],['Chit Lom',13.7441,100.5430],['Phloen Chit',13.7431,100.5490],['Nana',13.7405,100.5554],['Asok',13.7370,100.5604,1]],
+ [['National Stadium',13.7465,100.5291],['Siam',13.7456,100.5342],['Ratchadamri',13.7394,100.5394],['Sala Daeng',13.7286,100.5343],['Chong Nonsi',13.7237,100.5294],['Surasak',13.7193,100.5216],['Saphan Taksin',13.7188,100.5141,1],['Krung Thon Buri',13.7208,100.5030,1]]
+];
+const AREAS=[['OLD TOWN',13.7585,100.4985],['THONBURI',13.7340,100.4860],['DUSIT',13.7730,100.5130],['SILOM',13.7262,100.5265],['SUKHUMVIT',13.7325,100.5660]];
+
+const EXTRA={"dmk": ["Opened in 1914, it is one of the oldest airports in the world still in use.", "Metered taxi to the city: about 400 to 575 baht a car, including a 50-baht airport surcharge and 50 to 75 baht of tolls. A1 bus to Mo Chit: 30 baht.", "Older and simpler than Suvarnabhumi. Travellers report long immigration queues at peak times and advise using the official taxi queue, not the touts."], "icon": ["Opened in 2018. The ground floor, SookSiam, is an indoor floating market with food from every Thai region.", "Free to enter. The shuttle boat from Sathorn Pier is about 8 to 12 baht. It used to be free.", "Praised for the riverside terrace, the evening fountain show and the SookSiam food floor. The common complaint is weekend crowds."], "palace": ["Built in 1782 when Bangkok became the capital. The Emerald Buddha inside is carved from a single piece of green stone and stands only about 66 cm tall.", "Entry 500 baht. It shuts mid-afternoon.", "Rated a must-see, with three repeated warnings: little shade, crowds by mid-morning, and touts outside who claim it is closed to sell tuk-tuk tours. It is not closed. Walk to the main gate."], "watpho": ["The reclining Buddha is 46 metres long, with mother-of-pearl inlay on the soles of its feet. Wat Pho is also the home of traditional Thai massage.", "Entry 300 baht.", "Often called the better-value temple: calmer than the palace, with the massage school on site. Shoes come off, so socks help on hot tiles."], "watarun": ["The Temple of Dawn. Its spires are covered in pieces of Chinese porcelain that came over as ballast on trading ships.", "Entry 200 baht. Cross-river ferry 5 to 7 baht.", "Loved for river views and photos, especially near sunset. The stairs are steep and narrow."], "ongang": ["A canal once buried under a covered market. It was cleared and restored, and won a UN-Habitat award in 2020.", "Free to walk. Fruit shake 50 baht.", "Liveliest on Friday to Sunday evenings. Reviewers find it quiet on other days and earlier in the afternoon."], "thipsamai": ["Open since 1966 and known for pad thai wrapped in a thin egg net.", "", "Long queues at dinner that move fast. Opinions split between the best pad thai in town and overhyped, but the orange juice is praised by nearly everyone."], "chatuchak": ["One of the largest weekend markets in the world, with around 15,000 stalls.", "Free entry. Bring cash and bargain.", "Travellers advise arriving by 9 to 10am with cash, and noting the section number of any stall you want to return to, because it is easy to get lost. Hot and packed by noon."], "siam": ["Siam Paragon has a large aquarium in its basement. MBK is the old-school mall for souvenirs, phones and bargaining.", "Free entry.", "Paragon is praised for its food hall. MBK is liked for bargains and souvenirs, with bargaining expected."], "union": ["A locals' mall popular with students, right at Ha Yaek Lat Phrao BTS and Phahon Yothin MRT.", "Free entry.", "Less touristy. Reviewers like the fixed low prices and student fashion."], "yaowarat": ["One of the largest Chinatowns in the world. It dates to 1782, when the Chinese community moved here to make room for the Grand Palace.", "Free to walk. Street food is priced per dish.", "Rave reviews for the food stalls and the neon at night. Expect crowds and queues at the famous stalls."], "platinum": ["A wholesale mall: many stalls drop the price when you buy three or more pieces.", "Free entry.", "Popular for cheap clothes in bulk and it is air-conditioned, but the narrow aisles get packed and there are few fitting rooms."], "t21": ["Each floor is themed on a city, such as Tokyo, London and Istanbul. The Pier 21 food court is known for very cheap meals.", "Free entry.", "Travellers love the Pier 21 food court prices and the themed floors. Busy at meal times."], "pattaya": ["The Sanctuary of Truth is built entirely of wood and has been under construction since 1981.", "Bus from Ekkamai about 120 to 145 baht each way. Attraction tickets are extra.", "The Sanctuary of Truth gets strong reviews for its carving. The beach gets mixed ones. Most say a day trip is enough."], "ayutthaya": ["Capital of Siam from 1350 until it fell in 1767. A UNESCO World Heritage site, known for the Buddha head held in tree roots at Wat Mahathat.", "Train about 70 to 125 baht each way. Temple tickets are extra.", "Consistently recommended as the best day trip from Bangkok. It is hot and spread out, so visitors suggest hiring a tuk-tuk for a few hours or renting bicycles, and bringing water."], "safari": ["Opened in 1988. It has two parts: a drive-through safari park and a marine park with animal shows.", "Counter prices about 1,000 baht for the safari park and 1,300 baht for the marine park. Combined tickets online from about 1,020 baht. Closed Mondays.", "Families rate the drive-through safari and giraffe feeding highly. Recurring criticisms are the higher foreigner pricing, and some visitors are uncomfortable with the animal shows."], "pier": ["The canal was dug in the 1830s to move troops. Commuter boats still race along it today.", "Fares 16 to 26 baht. Last boats on weekends are reported between 19:00 and 19:45.", "Fast and cheap. Expect a quick hop on and off, some splash from the canal and no English announcements. Not ideal with big bags."], "market": ["Pratunam means water gate, after the canal lock built here.", "Free to browse.", "Good for cheap clothes early in the day, with bargaining expected. Narrow and hot."], "goang": ["It holds a Michelin Bib Gourmand for good food at a low price.", "", "Praised for tender chicken and the low price. The queue is the main complaint, and it moves quickly."], "baiyoke": ["Baiyoke Tower II is 304 metres tall and was Thailand's tallest building from 1997 to 2016.", "Deck tickets about US$15 to 17 online. Buffet packages cost more.", "Visitors like the open-air revolving deck and the night view. The building feels dated and the buffet gets mixed reviews."], "cworld": ["One of the largest shopping complexes in Southeast Asia.", "Free entry.", "Liked for the air-con, the range of food and the seasonal displays out front."], "erawan": ["The shrine holds Phra Phrom, the four-faced Thai form of Brahma. Worshippers hire the dancers as thanks for a wish granted.", "Free.", "A quick, atmospheric stop. Busy and smoky with incense. Be respectful with photos."], "jim": ["Jim Thompson, the American who revived the Thai silk trade, vanished in Malaysia in 1967 and was never found.", "Adults 250 baht, ages 10 to 21 150 baht.", "Highly rated for the guided tour, the teak house and the calm garden. Allow about an hour."], "bacc": ["Opened in 2008. Inside, a spiral ramp winds up past the galleries.", "Free. Closed Mondays.", "A quiet, free break from the malls, with changing exhibitions and small cafes."], "saket": ["The hill is man-made: it is the rubble of a giant chedi that collapsed on Bangkok's soft ground in the 1800s, later planted and crowned with the golden chedi you see now.", "Entry about 100 baht for foreigners. Older guides say 50. Hours about 07:00 to 19:00.", "Travellers call it the calmest temple view in the old town, with bells to ring on the way up. The climb is gentle but there is little shade."], "khaosan": ["Khao San means milled rice: the street was a rice market before the backpackers arrived in the 1980s.", "Free to walk. Street pad thai and snacks about 50 to 100 baht. Drinks cost more than elsewhere in the city.", "People either love the energy or find it loud and touristy. Watch for inflated prices, and the parallel Rambuttri lane is calmer."], "jodd": ["Jodd Fairs was started by the team behind the old Ratchada Train Night Market, famous for its rainbow of tent roofs.", "Free entry. Dishes about 60 to 200 baht. Return train about 120 baht each.", "Popular for the big plates of spicy pork spine and the seafood. It is crowded between 19:00 and 21:00, and many stalls are cash or Thai QR only."], "asiatique": ["The warehouses belonged to the Danish East Asiatic Company, which shipped teak from this pier in the early 1900s.", "Free entry and a free shuttle boat from Sathorn Pier. Return train about 100 baht each. The Ferris wheel is a paid ride.", "Liked for the river breeze and the setting more than for bargains: prices are higher than at street markets. Queues for the boat build up after 21:00."], "mahanakhon": ["At 314 metres it was the tallest building in Thailand when it opened in 2016. The pixelated spiral cut into it is deliberate.", "Tickets about 1,300 baht standard and about 1,800 for sunset by the sources I found, with cheaper deals on booking apps. Return train about 80 baht each.", "Visitors rate the glass floor and the sunset view highly. The complaints are the price and the wait for the glass tray at busy times."], "floating": ["At Maeklong the stallholders pull their awnings back several times a day to let the train through, then put them straight back.", "A join-in tour is very roughly 700 to 1,200 baht each, not confirmed. A paddle-boat ride at the market is often 150 to 200 baht each on top.", "Travellers love the train market. Damnoen Saduak is widely described as touristy with pushy boat sellers and high prices, so agree the boat price before you get in."]};
+const CANAL=[[13.75529,100.50699],[13.75482,100.50851],[13.75468,100.50975],[13.7531,100.51735],[13.75235,100.52],[13.74925,100.52526],[13.7496,100.52748],[13.74927,100.52989],[13.7491,100.53278],[13.7492,100.53448],[13.74963,100.5364],[13.74933,100.54123]];
+const RIV=[[13.74545,100.48957],[13.74356,100.49091],[13.74244,100.4919],[13.74051,100.49413],[13.73982,100.49579],[13.73764,100.50405]];
+const PT={tien:[13.7459,100.4909],panfa:[13.75555,100.50638],sathorn:[13.71984,100.51014],silom:[13.7293,100.5365],samyan:[13.7325,100.53],hua:[13.7378,100.517],mangkon:[13.7427,100.5096],krung:[13.7208,100.5029],charoen:[13.7262,100.5091],samyot:[13.7463,100.5018]};
+function bts(li,a,b){const L=LINES[li],i=L.findIndex(s=>s[0]===a),j=L.findIndex(s=>s[0]===b);return (i<j?L.slice(i,j+1):L.slice(j,i+1).reverse()).map(s=>[s[1],s[2]])}
+const ll=k=>P[k]?P[k].ll:PT[k];
+const toIcon=()=>[ll('home'),...bts(0,'Ratchathewi','Siam'),...bts(1,'Siam','Saphan Taksin'),ll('sathorn'),ll('icon')];
+/* The best pick for a stop, drawn on the map when that stop is selected. Keyed by day id and stop number. */
+const LEGS={
+ 'home>icon':toIcon,
+ 'home>palace':()=>[ll('home'),ll('pier'),...CANAL.slice().reverse(),ll('panfa'),ll('palace')],
+ 'watpho>watarun':()=>[ll('watpho'),ll('tien'),ll('watarun')],
+ 'watarun>saket':()=>[ll('watarun'),ll('tien'),ll('saket')],
+ 'home>chatuchak':()=>[ll('home'),...bts(0,'Ratchathewi','Mo Chit'),ll('chatuchak')],
+ 'chatuchak>union':()=>[ll('chatuchak'),...bts(0,'Mo Chit','Ha Yaek Lat Phrao'),ll('union')],
+ 'union>home':()=>[ll('union'),...bts(0,'Ha Yaek Lat Phrao','Ratchathewi'),ll('home')],
+ 'home>ongang':()=>[ll('home'),ll('pier'),...CANAL.slice().reverse(),ll('panfa'),ll('ongang')],
+ 'home>mahanakhon':()=>[ll('home'),...bts(0,'Ratchathewi','Siam'),...bts(1,'Siam','Chong Nonsi'),ll('mahanakhon')],
+ 'home>asiatique':()=>[ll('home'),...bts(0,'Ratchathewi','Siam'),...bts(1,'Siam','Saphan Taksin'),ll('sathorn'),ll('asiatique')],
+ 'icon>asiatique':()=>[ll('icon'),ll('sathorn'),ll('asiatique')],
+ 'home>jodd':()=>[ll('home'),...bts(0,'Ratchathewi','Asok'),[13.7585,100.5653],[13.7661,100.5700],ll('jodd')],
+ 'home>t21':()=>[ll('home'),...bts(0,'Ratchathewi','Asok'),ll('t21')]
+};
+const VIA={
+ gold:()=>[ll('home'),...bts(0,'Ratchathewi','Siam'),...bts(1,'Siam','Saphan Taksin'),ll('krung'),ll('charoen'),ll('icon')],
+ samyot:()=>[ll('home'),...bts(0,'Ratchathewi','Siam'),...bts(1,'Siam','Sala Daeng'),ll('silom'),ll('samyan'),ll('hua'),ll('mangkon'),ll('samyot'),ll('ongang')],
+ mrthome:()=>[ll('yaowarat'),ll('mangkon'),ll('hua'),ll('samyan'),ll('silom'),...bts(1,'Sala Daeng','Siam'),...bts(0,'Siam','Ratchathewi'),ll('home')]
+};
+VIA.mrtout=()=>VIA.mrthome().reverse();
+LEGS['chatuchak>home']=()=>LEGS['home>chatuchak']().reverse();
+/* Which travel option is showing for each stop: {back, i}. Starts on the best pick. */
+const waySel={};
+function wayState(d,i){const s=d.stops[i],k=d.id+'-'+i;if(!waySel[k]){const pi=(s.ways||[]).findIndex(w=>w.pick);waySel[k]={back:false,i:Math.max(0,pi)}}return waySel[k]}
+function curWay(d,i){const s=d.stops[i];if(!s||!s.p||!s.ways)return null;const st=wayState(d,i),list=st.back&&s.back?s.back:s.ways,w=list[st.i]||list[0];
+  return {w,list,from:st.back&&s.back?s.p:s.from,to:st.back&&s.back?'home':s.p}}
+function wayPath(c){
+  const w=c.w,key=c.from+'>'+c.to,isDefault=w.pick||(!c.list.some(x=>x.pick)&&c.list[0]===w);
+  if(w.via&&VIA[w.via])return VIA[w.via]();
+  if(isDefault&&LEGS[key])return LEGS[key]();
+  if(/canal boat/i.test(w.m)){const other=c.from==='home'?c.to:c.from,a=[ll('home'),ll('pier'),...CANAL.slice().reverse(),ll('panfa'),ll(other)];return c.from==='home'?a:a.reverse()}
+  return [ll(c.from),ll(c.to)];
+}
+function legFor(d,i){const c=curWay(d,i);return c?wayPath(c):null}
+const COS=Math.cos(13.75*Math.PI/180), SMIN=250, SMAX=140000, FAR=['dmk','pattaya','ayutthaya','safari','floating'];
+const svg=document.getElementById('map'), deck=document.getElementById('deck'), tabs=document.getElementById('tabs');
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches, wide=matchMedia('(min-width:900px)');
+const view={lat:13.75,lng:100.52,s:9000}, pad={l:0,t:70,r:0,b:0};
+let W=0,H=0,cur='fri-1',sel=-1,anim=0,fitted=false,lock=0;
+
+let done={};
+try{done=JSON.parse(localStorage.getItem('bkk-trip-done')||'{}')||{}}catch(e){}
+const save=()=>{try{localStorage.setItem('bkk-trip-done',JSON.stringify(done))}catch(e){}};
+
+const todayId=(()=>{try{const s=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Bangkok'}).format(new Date());const m=/^2027-01-0([1-6])$/.exec(s);return m?REAL[m[1]-1].id:null}catch(e){return null}})();
+
+const day=()=>DAYS.find(d=>d.id===cur);
+const r1=n=>Math.round(n*10)/10;
+const xy=ll=>[r1(pad.l+(W-pad.l-pad.r)/2+(ll[1]-view.lng)*COS*view.s),r1(pad.t+(H-pad.t-pad.b)/2-(ll[0]-view.lat)*view.s)];
+const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;');
+const clamp=s=>Math.max(SMIN,Math.min(SMAX,s));
+
+function pins(){
+  if(cur==='all'){
+    const out=[];
+    REAL.forEach(d=>d.stops.forEach((s,i)=>{if(s.p&&s.p!=='home'&&!FAR.includes(s.p)||s.p==='dmk')out.push({p:s.p,label:d.d,i,dayId:d.id,opt:s.opt})}));
+    return out;
+  }
+  const d=day();
+  return d.stops.map((s,i)=>(!s.p||s.p==='home')?null:{p:s.p,label:labelFor(d,i),i,dayId:d.id,opt:s.opt,done:!!done[d.id+'-'+i]}).filter(Boolean);
+}
+function labelFor(d,i){const s=d.stops[i];if(!s.p)return '';if(s.p==='home')return 'H';let n=0,a=0,out='';d.stops.forEach((t,j)=>{if(!t.p||t.p==='home')return;const l=t.opt?'ABCDEFGH'[a++]:++n;if(j===i)out=l});return out}
+
+function measure(){
+  const c=deck.querySelector('.card.sel')||deck.querySelector('.card');
+  const tb=tabs.getBoundingClientRect();
+  if(wide.matches){const r=deck.getBoundingClientRect();pad.l=r.right+8;pad.t=20;pad.r=56;pad.b=20}
+  else{pad.l=0;pad.r=0;pad.t=tb.bottom+6;pad.b=c?Math.min(H*.62,Math.max(0,H-c.getBoundingClientRect().top+6)):0}
+}
+function fitTarget(){
+  const all=pins(),nearby=all.filter(p=>!FAR.includes(p.p)||p.p==='dmk'&&!all.some(q=>q.opt&&FAR.includes(q.p)));
+  const pts=[P.home.ll,...(nearby.length?nearby:all).map(p=>P[p.p].ll)];
+  if(cur!=='all')day().route.forEach(id=>pts.push(P[id].ll));
+  return fitPts(pts,SMAX);
+}
+function fitPts(pts,cap){
+  let a=90,b=-90,c=180,e=-180;
+  pts.forEach(p=>{a=Math.min(a,p[0]);b=Math.max(b,p[0]);c=Math.min(c,p[1]);e=Math.max(e,p[1])});
+  const dLat=Math.max(b-a,.004),dLng=Math.max(e-c,.004);
+  const fw=Math.max(120,W-pad.l-pad.r-100),fh=Math.max(100,H-pad.t-pad.b-70);
+  return {lat:(a+b)/2,lng:(c+e)/2,s:Math.min(cap,clamp(Math.min(fw/(dLng*COS),fh/dLat)))};
+}
+function go(t){
+  cancelAnimationFrame(anim);
+  if(reduce||!fitted){Object.assign(view,t);draw();return}
+  const a={...view},t0=performance.now();
+  const step=now=>{const k=Math.min(1,(now-t0)/380),e=k*(2-k);
+    view.lat=a.lat+(t.lat-a.lat)*e;view.lng=a.lng+(t.lng-a.lng)*e;view.s=a.s*Math.pow(t.s/a.s,e);
+    draw();if(k<1)anim=requestAnimationFrame(step)};
+  anim=requestAnimationFrame(step);
+}
+function frame(){
+  measure();
+  const d=cur==='all'?null:day(),s=d&&sel>=0?d.stops[sel]:null;
+  const lg=s&&d?legFor(d,sel):null;
+  if(lg&&cur!=='near')go(fitPts(lg,60000));
+  else if(s&&s.p)go({lat:P[s.p].ll[0],lng:P[s.p].ll[1],s:FAR.includes(s.p)?Math.min(view.s,fitTarget().s*1.4):45000});
+  else go(fitTarget());
+}
+
+let MAPD=null;
+const cv=document.getElementById('base'),ctx=cv.getContext('2d');
+let COL=null;
+function colors(){const cs=getComputedStyle(document.documentElement),g=n=>cs.getPropertyValue(n).trim();
+  COL={land:g('--land'),road:g('--road'),minor:g('--road-minor'),major:g('--road-major'),hw:g('--road-hw'),park:g('--park'),water:g('--water'),rail:g('--rail'),ink:g('--muted')}}
+window.mapReady=function(){
+  const M=window.MAP;if(!M||MAPD)return;
+  const ox=M.o[0],oy=M.o[1],q=M.o[2];
+  const dec=a=>{const n=a.length,f=new Float32Array(n);let x=0,y=0,x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;
+    for(let i=0;i<n;i+=2){x+=a[i];y+=a[i+1];const lng=ox+x/q,lat=oy+y/q;f[i]=lng;f[i+1]=lat;if(lng<x0)x0=lng;if(lng>x1)x1=lng;if(lat<y0)y0=lat;if(lat>y1)y1=lat}
+    return {f,b:[x0,y0,x1,y1]}};
+  const r={};for(const k in M.r)r[k]=M.r[k].map(dec);
+  MAPD={r,rail:M.rail.map(dec),wl:M.wl.map(dec),wp:M.wp.map(dec),park:M.park.map(dec),lab:M.lab.map(l=>({t:l[0],lng:ox+l[1]/q,lat:oy+l[2]/q,a:l[3],k:l[4]}))};
+  window.MAP=null;draw();
+};
+function drawBase(){
+  const dpr=Math.min(window.devicePixelRatio||1,2),cw=Math.round(W*dpr),ch=Math.round(H*dpr);
+  if(cv.width!==cw||cv.height!==ch){cv.width=cw;cv.height=ch}
+  ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,W,H);
+  if(!MAPD)return;
+  if(!COL)colors();
+  const cx=pad.l+(W-pad.l-pad.r)/2,cy=pad.t+(H-pad.t-pad.b)/2,kx=COS*view.s,ky=view.s;
+  const X=lng=>cx+(lng-view.lng)*kx,Y=lat=>cy-(lat-view.lat)*ky;
+  const vb=[view.lng-cx/kx,view.lat-(H-cy)/ky,view.lng+(W-cx)/kx,view.lat+cy/ky];
+  const path=(arr,close)=>{ctx.beginPath();for(let n=0;n<arr.length;n++){const g=arr[n],b=g.b;if(b[2]<vb[0]||b[0]>vb[2]||b[3]<vb[1]||b[1]>vb[3])continue;const f=g.f;ctx.moveTo(X(f[0]),Y(f[1]));for(let i=2;i<f.length;i+=2)ctx.lineTo(X(f[i]),Y(f[i+1]));if(close)ctx.closePath()}};
+  const m=view.s/111320;
+  ctx.lineJoin='round';ctx.lineCap='round';ctx.setLineDash([]);
+  path(MAPD.park,1);ctx.fillStyle=COL.park;ctx.fill();
+  path(MAPD.wp,1);ctx.fillStyle=COL.water;ctx.fill();
+  path(MAPD.wl);ctx.strokeStyle=COL.water;ctx.lineWidth=Math.max(1,12*m);ctx.stroke();
+  const road=(k,min,w,c)=>{if(view.s<min)return;path(MAPD.r[k]);ctx.strokeStyle=c;ctx.lineWidth=w;ctx.stroke()};
+  road('minor',24000,Math.max(1,6*m),COL.minor);
+  road('tertiary',6000,Math.max(1,9*m),COL.road);
+  road('secondary',3500,Math.max(1.2,11*m),COL.road);
+  road('primary',1500,Math.max(1.6,14*m),COL.major);
+  road('trunk',1000,Math.max(2,16*m),COL.hw);
+  road('motorway',1000,Math.max(2,16*m),COL.hw);
+  if(view.s>=3000){path(MAPD.rail);ctx.strokeStyle=COL.rail;ctx.lineWidth=2;ctx.setLineDash([7,5]);ctx.stroke();ctx.setLineDash([])}
+  if(view.s>=15000){
+    const lim=[15000,30000,45000,75000],placed=[];
+    ctx.font='600 11px Figtree, system-ui, sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineWidth=3;ctx.strokeStyle=COL.land;ctx.fillStyle=COL.ink;
+    for(let n=0;n<MAPD.lab.length&&placed.length<90;n++){
+      const l=MAPD.lab[n];if(view.s<lim[l.k]||l.lng<vb[0]||l.lng>vb[2]||l.lat<vb[1]||l.lat>vb[3])continue;
+      const x=X(l.lng),y=Y(l.lat),w=l.t.length*6.2;let hit=false;
+      for(let i=0;i<placed.length;i++){const p=placed[i];if(Math.abs(p[0]-x)<(p[2]+w)/2+10&&Math.abs(p[1]-y)<(p[2]+w)/4+14){hit=true;break}}
+      if(hit)continue;placed.push([x,y,w]);
+      ctx.save();ctx.translate(x,y);ctx.rotate(-l.a*Math.PI/180);ctx.strokeText(l.t,0,0);ctx.fillText(l.t,0,0);ctx.restore();
+    }
+  }
+}
+function draw(){
+  if(!W)return;
+  drawBase();
+  let h='';
+  const line=a=>a.map(p=>xy(p).join(',')).join(' ');
+  if(!MAPD)h+=`<polyline class="river" stroke-width="${Math.max(3,r1(.0024*view.s))}" points="${line(RIVER)}"/>`;
+  if(view.s>14000){const [x,y]=xy([13.7640,100.4880]);h+=`<text class="wl" x="${x-8}" y="${y}" text-anchor="end">Chao Phraya</text>`}
+  if(view.s>11000&&view.s<24000)AREAS.forEach(a=>{const [x,y]=xy([a[1],a[2]]);h+=`<text class="dl" x="${x}" y="${y}">${a[0]}</text>`});
+  if(!MAPD)LINES.forEach(L=>{h+=`<polyline class="rail" points="${line(L.map(s=>[s[1],s[2]]))}"/>`});
+  if(view.s>9000)LINES.forEach((L,li)=>L.forEach(s=>{
+    if(li===1&&s[0]==='Siam')return;
+    const [x,y]=xy([s[1],s[2]]);
+    h+=`<circle class="stn" cx="${x}" cy="${y}" r="3"/>`;
+    if(view.s>42000||(s[3]&&view.s>16000))h+=`<text class="tl" x="${x+6}" y="${y+3}">${esc(s[0])}</text>`;
+  }));
+  if(cur!=='all'&&day().route.length>1)h+=`<polyline class="route" points="${line(day().route.map(id=>P[id].ll))}"/>`;
+
+  const d=cur==='all'?null:day();
+  if(d&&sel>=0){const cw=curWay(d,sel);if(cw){const pp=line(wayPath(cw));h+=`<polyline class="leg0" points="${pp}"/><polyline class="leg ${cw.w.g}" points="${pp}"/>`}}
+  const homeSel=d&&sel>=0&&d.stops[sel]&&d.stops[sel].p==='home';
+  {const [x,y]=xy(P.home.ll);
+   h+=`<g class="home${homeSel?' sel':''}"><rect x="${x-11}" y="${y-11}" width="22" height="22" rx="6"/><path d="M${x} ${y-6.5}l6.5 5.5h-2v5.5h-9v-5.5h-2z"/></g>`;
+   h+=`<text class="plbl" x="${x+16}" y="${y+4}">${view.s>5000?'Hotel':'Bangkok'}</text>`}
+
+  let selPin=null;
+  pins().forEach(p=>{
+    const [x,y]=xy(P[p.p].ll),isSel=cur!=='all'&&p.i===sel;
+    const g=`<g class="pin${p.opt?' opt':''}${p.done?' done':''}${isSel?' sel':''}" data-day="${p.dayId}" data-i="${p.i}"><circle class="hit" cx="${x}" cy="${y}" r="22"/><circle class="dot" cx="${x}" cy="${y}" r="${isSel?15:12}"/><text x="${x}" y="${y+4.2}">${p.label}</text></g>`;
+    if(isSel)selPin={g,x,y,n:P[p.p].n};else h+=g;
+  });
+  if(selPin){
+    const left=selPin.x>W-pad.r-150;
+    h+=selPin.g+`<text class="plbl" x="${selPin.x+(left?-20:20)}" y="${selPin.y-14}" text-anchor="${left?'end':'start'}">${esc(selPin.n)}</text>`;
+  }
+  const pxKm=view.s/111.32,km=[.2,.5,1,2,5,10,20,50,100].filter(k=>k*pxKm<=96).pop()||.2;
+  const bw=r1(km*pxKm),bx=pad.l+14,by=H-pad.b-12;
+  h+=`<path class="bar" d="M${bx} ${by-5}v5h${bw}v-5"/><text class="barl" x="${bx+bw+6}" y="${by+1}">${km<1?km*1000+' m':km+' km'}</text>`;
+  if(MAPD)h+=`<text class="att" x="${W-pad.r-8}" y="${by+1}" text-anchor="end">© OpenStreetMap contributors, Overture Maps</text>`;
+  svg.innerHTML=h;
+}
+
+const gm=(from,to,mode)=>`https://www.google.com/maps/dir/?api=1${from?'&origin='+encodeURIComponent(P[from].q):''}&destination=${encodeURIComponent(P[to].q)}&travelmode=${mode}`;
+/* Opens the Moovit app with the stop as destination and the phone's location as the start. Falls back to the app store if Moovit is not installed. */
+function mv(to){const p=P[to],dl='moovit://directions?dest_lat='+p.ll[0]+'&dest_lon='+p.ll[1]+'&dest_name='+encodeURIComponent(p.n)+'&auto_run=true&partner_id=tripmap';
+  return 'https://moovit.onelink.me/3986059930?pid=Developers&c=tripmap&af_dp='+encodeURIComponent(dl)}
+function kmBetween(a,b){const t=x=>x*Math.PI/180,A=P[a].ll,B=P[b].ll,dl=t(B[0]-A[0]),dg=t(B[1]-A[1]),q=Math.sin(dl/2)**2+Math.cos(t(A[0]))*Math.cos(t(B[0]))*Math.sin(dg/2)**2;return 12742*Math.asin(Math.sqrt(q))}
+/* Car fare estimate per car. Fitted to two published comparisons: a 10 km ride (Grab 140 to 180, Bolt 120 to 150 baht) and a 30 km airport ride (Grab 350 to 450, Bolt 280 to 350). Road distance is taken as 1.35 times the straight line. */
+function carFare(from,to){
+  if(!P[from]||!P[to])return null;
+  const km=kmBetween(from,to)*1.35,r=v=>Math.max(10,Math.round(v/10)*10);
+  return {km,grab:[r(45+10.5*km),r(55+13*km)],bolt:[r(35+8.5*km),r(45+10.5*km)]};
+}
+function fareHtml(from,to,w){
+  if(!/grab|taxi/i.test(w.m))return '';
+  const c=carFare(from,to);if(!c)return '';
+  return `<small class="fare"><b>Grab</b> ${c.grab[0]} to ${c.grab[1]} baht · <b>Bolt</b> ${c.bolt[0]} to ${c.bolt[1]} baht</small><small class="desc2">Per car, about ${Math.round(c.bolt[0]/4/5)*5} to ${Math.round(c.grab[1]/4/5)*5} baht each for four. My estimate for about ${c.km<10?c.km.toFixed(1):Math.round(c.km)} km by road, before surge${c.km>15?' and tolls':''}. Check both apps.</small>`;
+}
+function waysHtml(ways,k,isBack,from,to){
+  const st=waySel[k];
+  return `<div class="opts" data-back="${isBack?1:0}">`+ways.map((w,i)=>{const on=!!st&&st.back===!!isBack&&st.i===i,fare=fareHtml(from,to,w);
+    return `<button type="button" class="opt${w.pick?' pick':''}${w.last?' last':''}${on?' on':''}${fare?' car':''}" data-w="${i}" aria-pressed="${on}"><span class="m">${esc(w.m==='Grab'?'Grab / Bolt':w.m)}</span><span class="b">${w.pick?`<small class="best">Best pick</small>`:''}${fare}<span class="desc">${esc(w.d)}${w.pick||w.why?`<small>${esc(w.pick||w.why)}</small>`:''}${w.add?`<small class="add">Added to your plan. Check live time and fare</small>`:''}</span></span><span class="t">${esc(w.t||'Live')}</span></button>`}).join('')+`</div>`;
+}
+function liveHtml(d,i){
+  const c=curWay(d,i);if(!c)return '';
+  return `Live times for <b>${esc(c.w.m)}</b>: <a target="_blank" rel="noopener" href="${gm(c.from,c.to,c.w.g)}">Google Maps</a><a class="mv" target="_blank" rel="noopener" href="${esc(mv(c.to))}">Moovit</a>`;
+}
+const HOURS={"dmk": ["The airport never closes. The A1 bus runs roughly 06:00 to midnight, not confirmed.", "Taxis and Grab run all night."], "icon": ["10:00 to 22:00 daily.", "The shuttle boat to Sathorn Pier and the BTS both wind down before midnight. Leave by 22:30 to be safe."], "palace": ["Tickets sold 08:30 to 15:30. The grounds close about 16:30.", ""], "watpho": ["08:00 to 18:30 daily. One source says 19:30.", ""], "watarun": ["08:00 to about 17:30 or 18:00 daily.", "The cross-river ferry to Tha Tien is reported to stop around 18:00. Cross back before then."], "ongang": ["The walking street runs Friday to Sunday, roughly 16:00 to 22:00. Not confirmed.", ""], "thipsamai": ["Your itinerary says it opens late afternoon. It stays open late, to around midnight. Not confirmed.", "Canal boat from Panfa Leelard: weekday boats are reported to run until about 20:00 or 20:30. Be at the pier by 19:45. After that, Grab or Bolt."], "chatuchak": ["Saturday and Sunday, about 09:00 to 18:00.", "BTS from Mo Chit runs until about midnight."], "union": ["About 11:00 to 22:00. Not confirmed.", "BTS from Ha Yaek Lat Phrao runs until about midnight."], "siam": ["Siam Paragon and MBK: 10:00 to 22:00 daily.", "BTS from Siam runs until about midnight. One stop from Ratchathewi, or a 20-minute walk."], "yaowarat": ["Street food runs from about 18:00 to midnight. Many stalls rest on Mondays.", "MRT from Wat Mangkon runs until about midnight. Be at the station by 23:00 to make the connection. After that, Grab or Bolt."], "platinum": ["09:00 to 20:00. Some days it opens at 08:00.", "Walkable from the hotel at any hour."], "t21": ["10:00 to 22:00 daily.", "BTS from Asok runs until about midnight."], "safari": ["09:00 to about 16:30 or 17:00. Closed Mondays.", "No train. Book the Grab back before closing, while drivers are still around."], "pier": ["Boats run weekdays about 05:30 to 20:00 or 20:30, Saturday about 06:00 to 19:00, Sunday about 07:00 to 18:00. Sources differ by up to half an hour.", ""], "market": ["Early morning to about 18:00. Best before noon. Not confirmed.", ""], "goang": ["Roughly 06:00 to 14:00 and 15:00 to 21:30. Not confirmed.", ""], "baiyoke": ["About 10:00 to 22:00 or later. Not confirmed.", ""], "cworld": ["10:00 to 22:00 daily.", ""], "erawan": ["About 06:00 to 22:00. Not confirmed.", ""], "jim": ["About 10:00 to 18:00, last tour around 17:00. Not confirmed.", ""], "bacc": ["Tuesday to Sunday, 10:00 to 20:00. Closed Mondays.", ""], "pattaya": ["Sanctuary of Truth: about 08:00 to 18:00. Not confirmed.", "I could not confirm the last bus back to Ekkamai. Aim to be on a bus by 19:00, which also gets you to the BTS before it stops."], "ayutthaya": ["The temple ruins are open about 08:00 to 18:00.", "The last train back is reported between 21:00 and 21:42. Aim for one by 19:00 so a delay does not strand you."], "saket": ["About 07:00 to 19:00.", "Beside Panfa Leelard pier, where the canal boat home leaves until about 20:00 on weekdays."], "khaosan": ["Busiest from about 19:00 to after midnight.", "No train or boat. MuvMi stops at 22:00. Grab or Bolt home, any hour."], "jodd": ["About 17:00 to midnight or 01:00.", "MRT from Thailand Cultural Centre runs until about midnight, and you still have to change to the BTS. Leave by 22:45, or take a Grab."], "asiatique": ["Most shops open from about 16:00 to midnight.", "The free boat is reported to stop at 23:00 or 23:30, and the BTS at about midnight. Be on a boat by 22:30, or take a Grab from the gate."], "mahanakhon": ["10:00 to 19:00, last entry 18:30.", "BTS from Chong Nonsi runs until about midnight."], "floating": ["The floating market is a morning market, busiest about 07:00 to noon.", "The tour van brings you back to Bangkok by mid-afternoon."], "home": ["", ""]};
+function kmFromHotel(p){const a=P.home.ll,b=P[p].ll,r=Math.PI/180,x=(b[1]-a[1])*r*Math.cos((a[0]+b[0])/2*r),y=(b[0]-a[0])*r;return Math.sqrt(x*x+y*y)*6371}
+const SCORE={"chatuchak": [4.5, 4.5, 3, 4.5, "The one market not to miss."], "union": [2, 1.5, 3, 3.5, "Fine for air-con and lunch, nothing special."], "siam": [3.5, 2.5, 5, 3.5, "Easy and close, but malls are malls."], "jodd": [4, 3.5, 3.5, 4, "Lively night market with good food."], "jim": [4, 4.5, 4.5, 3.5, "Calm, shaded and 10 minutes away."], "ongang": [2.5, 3, 3, 4.5, "Pleasant, but recent visitors found it quiet."], "yaowarat": [4.5, 4.5, 3.5, 4.5, "The best food evening of the trip."], "palace": [4.5, 5, 2.5, 3, "The big one. Hot, crowded and worth it once."], "watpho": [4.5, 5, 3, 4.5, "Top value: the Buddha and a massage."], "watarun": [4.5, 5, 3, 4.5, "The prettiest temple, best late in the day."], "saket": [4, 4, 3, 5, "Cheap, breezy sunset view."], "thipsamai": [3.5, 3.5, 3, 3.5, "Famous pad thai with a queue.", "Go-Ang near the hotel (8.5) is a better meal for less effort. Keep this only if you are already at the Golden Mount."], "khaosan": [3, 3.5, 2.5, 3.5, "Worth a look only if you have energy left."], "platinum": [3.5, 3, 5, 4.5, "Best pasalubong shopping, 5 minutes away."], "icon": [4, 3.5, 3.5, 4, "River views, SookSiam and a free fountain show."], "asiatique": [3.5, 3, 2.5, 3.5, "Nice by boat, but far and pricey."], "t21": [3.5, 3, 3.5, 4.5, "Fun themed floors and a very cheap food court."], "mahanakhon": [4, 3.5, 3.5, 2.5, "Great sunset view at a high price."], "safari": [4, 2.5, 2, 2.5, "A good day out, but it costs a full day and the most money."], "ayutthaya": [4.5, 5, 1.5, 3.5, "The best day trip, if you give it a whole day."], "pattaya": [3.5, 3.5, 1, 2.5, "Too far for what you get on this trip."], "floating": [3.5, 4.5, 1.5, 3, "Unique but touristy, with a very early start."], "baiyoke": [3, 2.5, 5, 3, "An easy view if the sky is clear."], "cworld": [3, 2, 5, 3.5, "Convenient for a first dinner.", "Go-Ang (8.5) is 5 minutes from the hotel and a better first meal."], "erawan": [3, 4, 5, 5, "Ten free minutes of real local life."], "bacc": [3, 3, 5, 5, "Free art and air-con."], "market": [3, 3, 5, 4.5, "Cheap clothes on your doorstep."], "goang": [4, 3.5, 5, 5, "Michelin-listed chicken rice for about 60 baht."], "pier": [3.5, 4.5, 5, 5, "A real commuter boat ride for 12 baht."]};
+const worth=p=>{const s=SCORE[p];return s?Math.round((s[0]*.4+s[1]*.25+s[2]*.2+s[3]*.15)*20)/10:null};
+function scoreRows(p){
+  const s=SCORE[p];if(!s)return '';
+  return `<dt>Score</dt><dd>Experience ${s[0]} · Only here ${s[1]} · Ease ${s[2]} · Value ${s[3]}, each out of 5</dd>`+(s[5]?`<dt>Swap?</dt><dd>${esc(s[5])}</dd>`:'');
+}
+const scoreLine=p=>SCORE[p]?`<p class="worth"><b class="sc">${worth(p).toFixed(1)}</b><span>/ 10 worth it · ${esc(SCORE[p][4])}</span></p>`:'';
+function rankHtml(){
+  const where=p=>{for(const opt of [false,true])for(const d of REAL){const i=d.stops.findIndex(s=>s.p===p&&!!s.opt===opt);if(i>=0)return {id:d.id,i,tag:(opt?'Optional, ':'')+d.dow+' '+d.d}}
+    const n=DAYS.find(d=>d.near),i=n?n.stops.findIndex(s=>s.p===p):-1;return i>=0?{id:n.id,i,tag:'Near the hotel'}:null};
+  const rows=Object.keys(SCORE).map(p=>({p,v:worth(p),w:where(p)})).filter(r=>r.w).sort((a,b)=>b.v-a.v);
+  return `<article class="card" data-i="-1"><div class="pad"><h3>What is most worth it</h3><p class="sum">Every place, ranked. Tap one to open it.</p>
+    <ol class="rank">${rows.map(r=>`<li><button type="button" data-go="${r.w.id}" data-stop="${r.w.i}"><b class="sc">${r.v.toFixed(1)}</b><span>${esc(P[r.p].n)}<small>${esc(r.w.tag)}</small></span></button></li>`).join('')}</ol>
+    <details class="more"><summary>How the score works</summary><ul><li>Experience counts 40%: how good travellers say it is.</li><li>Only here counts 25%: could you do it at home?</li><li>Ease counts 20%: travel time, heat and crowds.</li><li>Value counts 15%: what you get for the cost.</li><li>Each part is my 1 to 5 estimate from reviews, not an official rating. Tap Map and reviews on a place for live Google ratings.</li></ul></details></div></article>`;
+}
+function hoursHtml(p){
+  const x=p&&HOURS[p];if(!x||p==='home')return '';
+  const km=kmFromHotel(p),far=km>25,c=EXTRA[p]&&EXTRA[p][1];
+  return `<dl class="facts2">`+scoreRows(p)+(x[0]?`<dt>Hours</dt><dd>${esc(x[0])}</dd>`:'')+(c?`<dt>Cost</dt><dd>${esc(c)}</dd>`:'')+(x[1]?`<dt>Home</dt><dd>${esc(x[1])}</dd>`:'')+
+    `<dt>Away</dt><dd${far?' class="far"':''}>${km<10?km.toFixed(1):Math.round(km)} km from the hotel${far?', outside Bangkok: a full-day trip':''}</dd></dl>`;
+}
+const RIDE={h:'Grab or Bolt?',items:['Bolt is usually 10 to 30% cheaper than Grab for the same ride.','Grab has more drivers and quicker pickups. Bolt can take longer to find a car.','Both cost more in rain and at rush hour. Grab is reported to surge harder.','Check both apps before you book. The fares in this map are my estimates.','Carry small notes: paying the driver in cash is the safe option.'],src:['https://www.zensseys.com/post/grab-vs-bolt-bangkok-rideshare-app-comparison','Zensseys, Grab vs Bolt in Bangkok']};
+const LAST={h:'Last rides home',items:['BTS Skytrain and MRT: about 05:30 to midnight. Last trains differ by station, so be on the platform by 23:15.','Canal boat (Pratunam Pier): weekdays to about 20:00, Saturday to about 19:00, Sunday to about 18:00.','River boats: the Blue Flag boat stops between 19:00 and 19:45. The Tha Tien to Wat Arun ferry stops around 18:00.','MuvMi tuk-tuk: 06:30 to 22:00.','Grab, Bolt and metered taxis run all night. That is the fallback, so keep one of the apps set up and some cash for it.']};
+const DO={"icon": ["Watch the free fountain and light show on the riverside terrace, listed at about 19:00 and 20:00.", "Eat your way around SookSiam, the indoor floating-market food floor on the ground level.", "Walk the river terrace for the skyline view."], "palace": ["See the Emerald Buddha in Wat Phra Kaew.", "Walk the galleries painted with the Ramakien story.", "Photograph the giant guardian statues and the golden chedi.", "Allow 1.5 to 2 hours."], "watpho": ["See the 46-metre reclining Buddha and its mother-of-pearl feet.", "Drop coins in the 108 bronze bowls for luck.", "Get a traditional Thai massage at the temple school.", "Allow about an hour."], "watarun": ["Climb the steep steps of the central spire for the river view.", "Look closely at the porcelain and seashell mosaic.", "Rent Thai costume at the stalls outside for photos, if you like."], "ongang": ["Walk the canal-side street art.", "Get the 50-baht fruit shake at Lola's.", "Snack at the weekend food stalls."], "thipsamai": ["Order the pad thai wrapped in a thin egg omelette.", "Try the fresh orange juice, sold by the bottle.", "Watch the cooks at the charcoal woks out front."], "chatuchak": ["Shop clothes, bags, home decor and souvenirs. Bargain politely.", "Eat coconut ice cream and the paella from the famous stall.", "Note the section number of anything you want to come back for."], "union": ["Shop fixed-price student fashion and accessories.", "Eat cheaply at the food floors upstairs."], "siam": ["Eat at the Siam Paragon food hall.", "Visit Sea Life aquarium in the Paragon basement, a paid extra.", "Bargain for souvenirs, phone accessories and clothes at MBK."], "yaowarat": ["Graze the street food: seafood, dim sum, toasted buns, mango sticky rice.", "Walk under the neon signs after dark.", "See the solid-gold Buddha at Wat Traimit if it is still open when you arrive. I could not confirm its closing time."], "platinum": ["Buy clothes, bags and luggage at wholesale prices. Buying three or more of an item usually gets a better price.", "Rest at the food court on the top floor."], "t21": ["Ride through the themed floors: Tokyo, London, Istanbul, San Francisco.", "Eat at Pier 21, one of the cheapest mall food courts in the city."], "safari": ["Ride the bus through the open safari park.", "Feed the giraffes from the platform.", "Catch the shows in the marine park. Decide as a group first: some visitors are uncomfortable with the animal shows."], "pier": ["Board the canal boat west to the old town or east toward Asok.", "Have small change ready. The conductor collects fares on board."], "market": ["Shop cheap clothes and souvenirs early in the day.", "Bargain, and walk away once if the price stays high."], "goang": ["Order the Hainanese chicken rice. Plates are small, so many people order two.", "Go before noon or after 15:00 to shorten the queue."], "baiyoke": ["Take the lift to the revolving open-air deck for the city view.", "Go near sunset to see it in daylight and at night."], "cworld": ["Cool off, eat, and shop the big international brands.", "See the seasonal display in the plaza out front."], "erawan": ["Watch the traditional dancers hired by worshippers giving thanks.", "Offer flowers or incense if you wish. Stalls at the gate sell them."], "jim": ["Join the guided tour of the teak house and its art collection.", "Browse the silk shop and sit in the garden cafe."], "bacc": ["See the free contemporary art exhibitions.", "Browse the small craft shops and cafes on the lower floors."], "pattaya": ["Visit the Sanctuary of Truth, the carved all-wood temple.", "Walk Nong Nooch Garden or climb to the Big Buddha.", "Spend an hour on the beach or at Terminal 21 Pattaya."], "ayutthaya": ["See the Buddha head wrapped in tree roots at Wat Mahathat.", "Walk the three chedis at Wat Phra Si Sanphet.", "Hire a tuk-tuk for a few hours, or rent bicycles, to get between the ruins.", "Try the roti sai mai, the local candy-floss wrap."], "saket": ["Climb the roughly 300 shaded steps, ringing the bells on the way.", "Watch the sunset over the old town from the top."], "khaosan": ["Eat street pad thai and mango sticky rice.", "People-watch from a bar terrace.", "Walk the calmer Rambuttri lane next door."], "jodd": ["Try the giant spicy pork spine dish, leng saeb.", "Graze the seafood and dessert stalls.", "Shop cheap clothes and accessories."], "asiatique": ["Ride the Ferris wheel for the river view, a paid ride.", "Eat dinner on the riverside boardwalk.", "Browse the warehouse shops."], "mahanakhon": ["Step onto the glass tray on the 78th-floor rooftop.", "Watch the sunset from the open-air deck.", "See the indoor observation floor on the way up."], "floating": ["Take a paddle boat through the canals and buy food from the boats.", "Watch the train pass through the stalls at Maeklong.", "Agree the boat price before you get in."], "dmk": ["Buy a Thai SIM or eSIM and get baht from an ATM before you leave the terminal.", "Use the official taxi queue or the A1 bus, not the touts."]};
+const RICH={"dmk": {"trivia": ["It was Bangkok's main airport until Suvarnabhumi opened in 2006, then came back to life for low-cost airlines.", "A golf course sits between its two runways."], "say": ["Eat before security on the way home: choices thin out at the gates.", "ATMs charge a fee on foreign cards, so withdraw a larger amount once."], "do": []}, "icon": {"trivia": ["It stands on the Thonburi bank, the side of the river that was the capital before Bangkok.", "SookSiam gathers food and crafts from all 77 Thai provinces on one floor.", "The fountain runs along about 400 metres of riverfront, with jets up to 35 metres high.", "The Gold Line monorail that stops at its door was built largely to serve the mall."], "say": ["It has 11 floors and people do get lost. Agree a meeting point.", "SookSiam costs more than street stalls but is still cheap, and it is air-conditioned.", "Weekday evenings are calmer than weekends."], "do": ["Try regional dishes you will not meet elsewhere on this trip, such as southern curries or Isaan grills.", "Step onto the Apple Store's river terrace for a free skyline view.", "Arrive at dusk, so you see the river in daylight and lit up."]}, "palace": {"trivia": ["The Emerald Buddha has three gold robes, for the hot, rainy and cool seasons. The king changes them himself.", "It is carved from a single block of green stone, not emerald.", "King Mongkut had a stone model of Angkor Wat built in the temple grounds. It is easy to walk past.", "The main throne hall has a European body and a Thai roof. Locals nicknamed it the foreigner in a Thai hat.", "Kings lived here until 1925. Today it is used only for ceremonies."], "say": ["Photos are not allowed inside the Emerald Buddha hall.", "Bring water and a hat: there is almost no shade in the courtyards.", "The exit is a long way from the entrance, so decide your next stop before you leave."], "do": ["Find the miniature Angkor Wat beside the Emerald Buddha temple.", "Follow the Ramakien murals around the cloister walls: 178 panels telling one story.", "Cool off in the Queen Sirikit Museum of Textiles, which is air-conditioned and included in the ticket."]}, "watpho": {"trivia": ["The soles of the Buddha's feet carry 108 lucky symbols inlaid in mother-of-pearl.", "It is called Thailand's first public university: its walls hold stone inscriptions on medicine, history and massage.", "Traditional Thai massage was codified here, and the school still trains therapists.", "The grounds hold 91 chedis. The four largest honour the first four Chakri kings.", "The Chinese stone giants at the gates came to Siam as ballast in trading ships."], "say": ["Put your name down for a massage first, then tour the temple while you wait.", "It is far calmer than the Grand Palace, and the late-afternoon light is the best.", "The reclining Buddha hall is sometimes closed briefly for ceremonies."], "do": ["Look for the stone guards in European top hats at the inner gates.", "Find the small library covered in broken porcelain flowers.", "Walk the quiet back courtyards: most visitors leave after the reclining Buddha."]}, "watarun": {"trivia": ["It is named after Aruna, the Hindu god of dawn.", "The spire is covered in broken Chinese porcelain and seashells, pressed into the plaster by hand.", "It is on the back of the 10-baht coin.", "It housed the Emerald Buddha for a few years when the capital was on this side of the river.", "Folklore says its guardian giant once fought Wat Pho's giant across the river, flattening the ground that became Tha Tien."], "say": ["The best photo of it is from the opposite bank at sunset. It is floodlit after dark.", "Costume rental stalls line the entrance. Agree the price and the time limit first.", "The steps are steep and narrow: hold the rail and come down backwards if you need to."], "do": ["Hold a 10-baht coin up against the real spire for a photo.", "Look closely at the flowers on the walls: each one is made of broken plates.", "After crossing back, watch it light up from a cafe on the Tha Tien side."]}, "ongang": {"trivia": ["The canal is part of the old city moat, dug in 1783.", "For decades it was roofed over by a market selling toys and electronics. The stalls were cleared in 2015.", "The restored walkway won a UN-Habitat Asian Townscape Award in 2020."], "say": ["It is at its best from late afternoon, when the stalls and buskers set up.", "Some recent visitors found fewer stalls than in its first years, so keep expectations modest."], "do": ["Walk to the north end for Phahurat, Bangkok's Little India, with samosas and fabric shops.", "Photograph the painted walls and bridges along both banks."]}, "thipsamai": {"trivia": ["Locals call it Pad Thai Pratu Phi, Ghost Gate pad thai. The old city gate here was where the dead were carried out to Wat Saket.", "It says it has been cooking since 1966, over charcoal.", "The signature version is wrapped in a thin egg omelette and fried in shrimp oil.", "It has held a Michelin Bib Gourmand."], "say": ["The queue looks long but usually moves in 15 to 30 minutes.", "The orange juice is expensive for Bangkok, and nearly everyone orders it anyway.", "Some travellers prefer the less famous pad thai shops on the same street."], "do": ["Look in at Jay Fai a few doors down, the street cook in ski goggles with a Michelin star, even if there is no table.", "Order one plate each first. Portions are modest and you can add more."]}, "chatuchak": {"trivia": ["About 15,000 stalls in 27 numbered sections, with around 200,000 visitors on a weekend day.", "The market started at Sanam Luang beside the Grand Palace and moved here in 1982.", "The clock tower in the middle was built in 1987 and is the standard meeting point."], "say": ["The plant section also opens midweek, but the full market is weekends only.", "Or Tor Kor fresh market across the road is the calm place for lunch.", "The Red Building next door is the spot for vintage and collectables.", "Stalls can ship big purchases home for you."], "do": ["Agree to meet at the clock tower if you split up.", "Browse the art section for paintings sold by the artists.", "Get the coconut ice cream served in a coconut shell.", "Look for the paella stall with the showman cook and a DJ."]}, "union": {"trivia": ["It sits opposite Central Ladprao and is a favourite of students from nearby universities."], "say": ["Prices are mostly fixed, so there is little bargaining to do.", "Good for cheap phone accessories, nails and hair as well as clothes."], "do": ["Head to the upper floors for the cheap food court."]}, "siam": {"trivia": ["Siam Paragon was named the most Instagrammed place in the world in 2013.", "MBK stands for Mahboonkrong, after the founder's parents, Mah and Boonkrong.", "When MBK opened in 1985 it was billed as the largest mall in Asia."], "say": ["At MBK, expect to bargain. A fifth to a third off the first price is normal.", "The Paragon food hall uses a prepaid card: load it at the counter and refund what is left.", "Skywalks link the malls, so you can stay off the street."], "do": ["Try a mango dessert in the lanes of Siam Square.", "Go up to MBK's phone floor for cases and accessories."]}, "yaowarat": {"trivia": ["Yaowarat Road is said to curve like a dragon's body.", "It is one of the biggest gold-trading streets in the world. The red-and-gold shops sell by weight.", "At Wat Traimit nearby sits a Buddha of about 5.5 tonnes of solid gold. It was hidden under plaster for centuries and rediscovered in 1955 when it was dropped.", "Several stalls here are in the Michelin Guide, including rolled-noodle shops that began as carts."], "say": ["Come hungry and share every plate, so you can try more stalls.", "The seafood stalls at Soi Texas are rivals: staff wear red at one and green at the other.", "The toasted bun stall draws one of the longest queues on the street."], "do": ["Order rolled rice noodle soup with crispy pork at Guay Jub Ouan Pochana or Nai Ek.", "Find the old-style coffee shop Eia Sae for kaya toast.", "Walk the side lanes: the markets in the alleys are older than the main road."]}, "platinum": {"trivia": ["More than 2,000 small shops are stacked over several floors.", "The floors are named after shopping streets of the world, such as Soho, Oxford, Ginza and Nathan."], "say": ["Wholesale prices usually start at three pieces, and you can mix styles within one shop.", "Most shops will not let you try clothes on, so know your measurements.", "Cash is preferred. There are ATMs inside."], "do": ["Buy a cheap suitcase here to carry the pasalubong home."]}, "t21": {"trivia": ["Each floor is a city: Caribbean, Rome, Paris, Tokyo, London, Istanbul, San Francisco and Hollywood.", "A model of the Golden Gate Bridge spans the atrium.", "Even the toilets are themed, a different design on every floor."], "say": ["Pier 21 dishes run about 30 to 60 baht. You load a prepaid card at the counter first.", "It is packed at lunch. Go a little early or late."], "do": ["Do the toilet tour: the Tokyo floor has Japanese heated seats.", "Take photos with the London bus and the Golden Gate."]}, "safari": {"trivia": ["It opened in 1988 and has two halves: a drive-through Safari Park and a Marine Park with shows.", "Its giraffe herd is one of the largest anywhere."], "say": ["Giraffe food is sold by the bucket at the feeding platform.", "Bring sun protection: there is a lot of walking between shows."], "do": ["Watch the tiger and lion feeding from the safari bus.", "Take the jungle cruise boat ride in the Marine Park."]}, "pier": {"trivia": ["About 18 km of this canal carries commuter boats, and tens of thousands of people ride them each day.", "Conductors walk the outside edge of the moving boat in helmets to collect fares."], "say": ["When another boat passes, pull the cord to raise the plastic splash sheet.", "Pratunam is the interchange. Boats to the old town and boats east toward Asok are different lines, so check the sign."], "do": ["Ride it once just for the experience: it is the fastest and cheapest thrill in the city."]}, "market": {"trivia": ["Pratunam means water gate, after the canal lock built here under King Rama V."], "say": ["Wholesalers open from early morning and prices are keenest before 9."], "do": ["Look for the 100-baht shirts and elephant pants."]}, "goang": {"trivia": ["It has held a Michelin Bib Gourmand.", "Regulars call it the pink-shirt chicken rice, after the staff uniforms. A rival a few doors down wears green."], "say": ["Plates are small and cheap. The soup that comes with it is part of the point.", "If the queue is too long, the green-shirt rival next door is quicker."], "do": ["Compare the pink-shirt and green-shirt shops and settle the argument."]}, "baiyoke": {"trivia": ["At 304 metres and 85 storeys, it was Thailand's tallest building from 1997 to 2016.", "The open-air deck on the 84th floor slowly revolves."], "say": ["The ticket often includes a drink.", "On hazy days the view is limited, so check the sky first."], "do": []}, "cworld": {"trivia": ["It is one of the largest malls in the world.", "Its plaza hosts Bangkok's biggest New Year countdown.", "Two shrines stand outside: people bring red roses to the Trimurti shrine to pray for love."], "say": ["The upper floors are the food floors."], "do": ["See the Trimurti and Ganesha shrines in the plaza.", "Watch the skaters at the ice rink inside."]}, "erawan": {"trivia": ["The statue is the four-faced Brahma, Phra Phrom. Erawan was the name of the hotel it was built to protect.", "It went up in 1956 after a run of accidents during the hotel's construction.", "The dancers are paid by worshippers whose wishes came true."], "say": ["Walk clockwise and make an offering at each of the four faces.", "Ten minutes is enough. It is crowded and smoky with incense."], "do": []}, "jim": {"trivia": ["Jim Thompson was an American who revived the Thai silk trade after the Second World War.", "He walked out of a cottage in Malaysia's Cameron Highlands in 1967 and was never seen again.", "The house is six old teak houses, some moved from Ayutthaya, joined into one.", "His silk dressed the cast of The King and I."], "say": ["You can only see the house on a guided tour, offered in several languages.", "Photos are not allowed inside the house, and shoes come off."], "do": ["Watch the silk weaving demonstration in the garden.", "Have a drink at the cafe beside the pond."]}, "bacc": {"trivia": ["It opened in 2008. The white spiral ramp inside is modelled on the Guggenheim in New York."], "say": ["A good refuge from heat or rain, with small independent shops."], "do": ["Photograph the spiral from the top floor.", "The main exhibitions are on floors 7 to 9."]}, "pattaya": {"trivia": ["The Sanctuary of Truth has been under construction since 1981, using only wood, with no metal nails.", "About 250 carvers work on it at any time, and visitors wear hard hats inside.", "Pattaya was a fishing village until American servicemen came on leave in the 1960s."], "say": [], "do": ["Watch the woodcarvers at work on site.", "Go up to the Pattaya viewpoint for the bay and the city sign."]}, "ayutthaya": {"trivia": ["It was the capital of Siam for 417 years, from 1350 to 1767.", "Around 1700 it was one of the largest cities in the world, with perhaps a million people.", "The Burmese army burned it in 1767, which is why so many Buddhas are headless.", "The old city is an island ringed by three rivers, and a UNESCO World Heritage site since 1991."], "say": ["Wat Chaiwatthanaram, across the river, is the most photogenic at sunset.", "Elephant rides are offered. Many travellers advise against them.", "It is hotter and more exposed than Bangkok. Carry water."], "do": ["Rent Thai period costume near Wat Chaiwatthanaram for photos.", "Eat boat noodles and the giant grilled river prawns.", "Take a boat around the island if you stay for sunset."]}, "saket": {"trivia": ["It was once the highest point in Bangkok.", "During the cholera outbreaks of the 1800s the temple was the city's cremation ground, and vultures gathered here. Statues on the hill remember it.", "The chedi holds a Buddha relic given by the British government of India in 1899.", "Each November a temple fair wraps the chedi in red cloth, with a candlelit procession up the hill."], "say": ["The climb is about 340 gentle steps, shaded, with a misty garden on the way.", "It is busiest in the morning and calm near sunset."], "do": ["Ring the row of bells and strike the gong on the way up.", "Look for the vulture statues near the base."]}, "khaosan": {"trivia": ["The street is only about 400 metres long.", "It became world famous through the novel and film The Beach.", "In April it is the centre of the Songkran water fight."], "say": ["The scorpion skewers are for photos. Sellers charge you for taking one.", "Drinks are strong and priced for tourists."], "do": ["Have a foot massage in the chairs on the pavement.", "Step into Wat Chana Songkhram across the road for a quiet minute."]}, "jodd": {"trivia": ["It is run by the people behind the old Ratchada Train Night Market, famous for its rainbow tents.", "It opened at Rama 9 in 2021 and moved to Ratchada in 2025."], "say": [], "do": ["Take the photo with the tower of spicy pork spine before you eat it.", "Try the grilled seafood and the fruit smoothies."]}, "asiatique": {"trivia": ["It opened in 2012 in the restored warehouses.", "A full-size tall ship restaurant is moored at the pier."], "say": ["The Calypso Cabaret and the Muay Thai show are paid extras that reviewers rate well."], "do": ["Walk out to the tall ship at the end of the boardwalk."]}, "mahanakhon": {"trivia": ["It held the title of Thailand's tallest building until 2018.", "It was designed by Ole Scheeren. The missing blocks are meant to look like pixels dissolving.", "The lift climbs 74 floors in under a minute, with video walls."], "say": ["You wear cloth shoe covers on the glass.", "Book the sunset slot early, and check for haze."], "do": []}, "floating": {"trivia": ["The Damnoen Saduak canal was dug in the 1860s under King Rama IV to link two rivers.", "A boat chase in the James Bond film The Man with the Golden Gun was shot here.", "Maeklong is nicknamed the umbrella pull-down market. Stalls are back on the tracks within about 90 seconds of the train passing."], "say": ["Be at Maeklong 20 to 30 minutes before a train for a good spot, and stand behind the painted line.", "Reported train arrivals are about 08:30, 11:10, 14:30 and 17:40, but sources disagree."], "do": ["Eat coconut pancakes and boat noodles cooked on the boats."]}};
+function doHtml(p){const x=((p&&DO[p])||[]).concat((RICH[p]&&RICH[p].do)||[]);return x.length?`<div class="kv do"><b>What to do here</b><ul>${x.map(i=>`<li>${esc(i)}</li>`).join('')}</ul></div>`:''}
+const TIPS={"palace": ["Ignore anyone near the gate who says the palace is closed for a ceremony and offers a tuk-tuk elsewhere. It is a known scam. Arrive at opening to beat the heat and crowds. The dress code is enforced for men and women: no shorts, sleeveless tops, torn or tight trousers. Stalls nearby sell elephant pants and sarongs. The nearest MRT station is Sanam Chai.", "https://www.global-gallivanting.com/surviving-grand-palace-bangkok/", "Global Gallivanting"], "watpho": ["Guides recommend this order: Grand Palace first thing, walk south to Wat Pho mid-morning, then the ferry to Wat Arun in the early afternoon. They call it a full day, not a half day.", "https://www.inyourpocket.com/thailand/bangkok/articles/bangkoks-temples-a-practical-guide", "In Your Pocket"], "watarun": ["Take the cross-river ferry from Tha Tien pier, across from Wat Pho. One guide says the 200-baht ticket includes a small bottle of water.", "https://www.inyourpocket.com/thailand/bangkok/articles/bangkoks-temples-a-practical-guide", "In Your Pocket"], "chatuchak": ["Arrive at the 09:00 opening: sellers believe the first sale of the day is lucky, so prices are easier. The coconut ice cream is the one food guides single out, and social posts mention pandan waffles and a 100-baht shop for viral Thai products. MRT Kamphaeng Phet is reported to drop you closer to the stalls than Chatuchak Park. Bring cash and water, and watch for pickpockets.", "https://www.klook.com/blog/chatuchak-guide-bangkok", "Klook guide"], "yaowarat": ["The full line-up of stalls is out from about 18:30 to 22:30. Popular stalls mean 20 to 40 minute waits, so snack while you queue. Most stalls are cash only. Guides mention grilled seafood sticks with spicy dip and the Sweettime dessert stall.", "https://www.khaosanroad.com/articles/yaowarat-street-food-guide", "Khao San Road guide"], "icon": ["The free fountain show is listed at about 19:00 and again about 20:00, but times change for holidays, so check on the day. Weekends are crowded and guides suggest booking a restaurant ahead. Reviewers say the food floor, river view and show are worth the trip even if you do not shop.", "https://www.thaiholidayguide.com/attraction/iconsiam/", "Thai Holiday Guide"], "asiatique": ["Take the BTS and the free boat: a taxi can take 45 minutes to an hour in evening traffic. The Ferris wheel is about 60 metres tall. Guides say people stay for the food more than the shopping, which is mid-range.", "https://www.bring-you.info/en/asiatique-the-riverfront", "Bring You"], "ayutthaya": ["One guide says the 08:30 train is the fastest of the day, about 77 minutes. The station is not near the temples. Tuk-tuk drivers there quote around 600 to 800 baht for a full day, and another source says 1,200 to 2,000, so compare and haggle. Bicycles can be rented at the station. The temples named most often are Wat Mahathat, Wat Ratchaburana and Wat Phra Si Sanphet. Cover shoulders and knees.", "https://www.headout.com/blog/bangkok-to-ayutthaya-day-trip/", "Headout guide"], "pattaya": ["For the Sanctuary of Truth, travellers say to wear comfortable shoes because there is a lot of walking and no air conditioning, to cover your knees, and to check Klook, where tickets can be cheaper than at the gate. It is listed as open 08:00 to 18:00.", "https://therestlessbeans.com/sanctuary-of-truth-pattaya-worth-it/", "The Restless Beans"], "safari": ["Reviews are mixed. Fans name the giraffe feeding and the dolphin show. Critics say it is a long way from the city for what you get. Show times overlap, so check the schedule when you arrive and plan which ones to see.", "https://www.headout.com/blog/safari-world-bangkok/", "Headout guide"], "pier": ["It is cash only: board, then pay the conductor, and keep the small paper ticket in case you are asked again. Carry small notes. Avoid 07:00 to 10:00 and 17:00 to 19:00 when commuters pack the boats, and take boarding slowly, because the boats barely stop.", "https://trevallog.com/bangkok-river-boat-ferry", "Trevallog"]};
+function tipsHtml(p){const x=p&&TIPS[p];return x?`<p class="kv"><b>Tips found online</b>${esc(x[0])} <a class="src" target="_blank" rel="noopener" href="${esc(x[1])}">Source: ${esc(x[2])}</a></p>`:''}
+function bul(t){const s=String(t).replace(/([.!?])\s+(?=[A-Z0-9])/g,'$1\n').split('\n').filter(Boolean);return s.length>1?`<ul>${s.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:esc(t)}
+function extra(p){
+  const x=p&&EXTRA[p];if(!x)return '';
+  const r=RICH[p]||{},t=TIPS[p],li=a=>`<ul>${a.map(i=>`<li>${esc(i)}</li>`).join('')}</ul>`,split=s=>String(s).replace(/([.!?])\s+(?=[A-Z0-9])/g,'$1\n').split('\n').filter(Boolean);
+  const triv=(x[0]?[x[0]]:[]).concat(r.trivia||[]),say=(x[2]?split(x[2]):[]).concat(r.say||[]);
+  const box=(title,n,body)=>`<details class="more"><summary>${title}<span class="n">${n}</span></summary>${body}</details>`;
+  return doHtml(p)+hoursHtml(p)+(triv.length?box('Did you know',triv.length,li(triv)):'')+(say.length?box('What travellers say',say.length,li(say)):'')+
+    (t?box('Tips found online',split(t[0]).length,li(split(t[0]))+`<a class="src" target="_blank" rel="noopener" href="${esc(t[1])}">Source: ${esc(t[2])}</a>`):'')+realPhoto(p);
+}
+function more(p){
+  if(p==='home')return '';
+  const q=encodeURIComponent(P[p].q);
+  return `<p class="live">Read the reviews: <a target="_blank" rel="noopener" href="https://www.tripadvisor.com/Search?q=${q}">Tripadvisor</a><a target="_blank" rel="noopener" href="https://www.youtube.com/results?search_query=${q}">YouTube</a><a target="_blank" rel="noopener" href="https://www.google.com/search?tbm=vid&q=${q}%20tiktok">TikTok</a><a target="_blank" rel="noopener" href="https://www.reddit.com/search/?q=${q}">Reddit</a></p>`;
+}
+function notesBox(p,id){
+  return `<section class="gn" data-p="${p}"><label class="sec" for="my-${id}">My note, saved on this phone</label>
+    <textarea id="my-${id}" class="mynote" data-p="${p}" rows="2" maxlength="2000" placeholder="Only you see this. It works offline.">${esc(myNotes[p]||'')}</textarea>
+    <p class="sec">Group notes <span class="gn-n"></span></p><div class="gn-list"></div>
+    <form class="gn-form" hidden><label class="sr" for="note-${id}">Add a note for the group</label>
+    <textarea id="note-${id}" rows="2" maxlength="1000" placeholder="Add a note for the group">${esc(drafts[p]||'')}</textarea>
+    <div class="gn-row"><label class="gn-file" hidden><input type="file" id="photo-${id}" accept="image/*"><span>Add photo</span></label><button type="submit">Post</button></div>
+    <p class="gn-msg fine" role="status"></p></form><p class="gn-off fine"></p></section>`;
+}
+const tone=(p,i)=>window.ART&&ART.tone?ART.tone(p,i):'warm';
+function photo(p,i){return window.ART?ART.svg(p||'rest',i):''}
+function realPhoto(p){const ph=PHOTOS[p];return ph?`<details class="more"><summary>Photo</summary><figure><img src="${esc(ph.f)}" alt="${esc(P[p].n)}" loading="lazy"><figcaption>${esc(ph.c)}</figcaption></figure></details>`:''}
+const CHEV=d=>`<svg class="chev" viewBox="0 0 10 16" width="7" height="12" aria-hidden="true"><path d="${d?'M2 2l6 6-6 6':'M8 2 2 8l6 6'}" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+function navRow(d,i){
+  const name=j=>j<0?'Overview':d.stops[j].h;
+  return `<div class="nav"><button type="button" data-to="${i-1}"${i<0?' disabled':''}>${CHEV(0)}<span>${i<0?'':esc(name(i-1))}</span></button><button type="button" data-to="${i+1}"${i>=d.stops.length-1?' disabled':''}><span>${i>=d.stops.length-1?'':esc(name(i+1))}</span>${CHEV(1)}</button></div>`;
+}
+/* Baht to peso: a fixed rate the group can edit, kept on this phone only */
+let RATE=1.85;
+try{const r=parseFloat(localStorage.getItem('bkk-trip-rate'));if(r>0.5&&r<5)RATE=r}catch(e){}
+const rateRow=()=>`<p class="rate"><label for="rate">1 baht =</label><input id="rate" type="number" inputmode="decimal" step="0.01" min="0.5" max="5" value="${RATE}"><span>pesos. Edit to match your money changer.</span></p>`;
+function peso(n){const v=n*RATE,r=v>=1000?Math.round(v/10)*10:Math.round(v);return r.toLocaleString('en-US')}
+function pesos(){
+  const w=document.createTreeWalker(deck,NodeFilter.SHOW_TEXT),nodes=[];
+  while(w.nextNode()){const n=w.currentNode;if(/baht/.test(n.nodeValue)&&!n.parentElement.closest('.gn,.rate,.php,textarea'))nodes.push(n)}
+  const re=/(\d[\d,]*)(?: to (\d[\d,]*))?[ -]baht/g;
+  nodes.forEach(n=>{
+    const t=n.nodeValue,fr=document.createDocumentFragment();let last=0,m,any=false;re.lastIndex=0;
+    while((m=re.exec(t))){
+      any=true;const end=m.index+m[0].length,a=+m[1].replace(/,/g,''),b=m[2]?+m[2].replace(/,/g,''):null;
+      fr.appendChild(document.createTextNode(t.slice(last,end)));
+      const s=document.createElement('span');s.className='php';s.textContent=' (₱'+peso(a)+(b!==null?' to ₱'+peso(b):'')+')';fr.appendChild(s);last=end;
+    }
+    if(any){fr.appendChild(document.createTextNode(t.slice(last)));n.parentNode.replaceChild(fr,n)}
+  });
+}
+deck.addEventListener('change',e=>{
+  if(e.target.id!=='rate')return;
+  const r=parseFloat(e.target.value);
+  if(r>0.5&&r<5){RATE=r;try{localStorage.setItem('bkk-trip-rate',String(r))}catch(err){}}
+  renderDeck();
+});
+function renderDeck(){
+  if(cur==='all'){
+    deck.innerHTML=`<article class="card tone-${tone('city',5)}" data-i="-1">${photo('city',5)}<div class="pad"><h2>Bangkok, the whole stay</h2><p class="when">Fri 1 to Wed 6 Jan 2027</p>
+      <p class="sum">Pick a day above, or swipe through the days here. On the map, the number on each pin is the date.</p>${rateRow()}
+      <div class="facts"><div><b>Home base</b>Pratunam Family House, 117/3 Phetchaburi Soi 15, Ratchathewi, Bangkok 10400. Phone +66 63 418 4555</div>
+      <div><b>Last rides home</b><ul>${LAST.items.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>
+      <div><b>Grab or Bolt?</b><ul>${RIDE.items.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>
+      <div><b>Flight home, Wed 6 Jan</b>Cebu Pacific 5J 5965, Don Mueang Terminal 1, leaves 21:15, lands Davao 02:50 Thu 7 Jan. Leave the hotel by 18:00.</div></div>
+      <details class="more"><summary>About this map and its figures</summary><p class="fine">The map is drawn from open street data (OpenStreetMap, via Overture Maps). Dotted lines show the order of stops. The solid line is the best-pick route for the stop you are on: it follows the train line, canal or river, and is straight for walks and car rides. Times and fares come from the printed itinerary. Opening hours and last-ride times were checked online on 1 Jan 2027 where I could, and sources often differ by half an hour, so treat them as a guide and leave a margin. Routes and prices marked as added were checked online on 1 Jan 2027. Sources disagreed on several, so treat them as estimates and check at the pier, gate or app. Every travel option opens live directions in Google Maps. \u201cWhat travellers say\u201d is a summary of common feedback, not quoted reviews.</p><p class="fine"><b>Group notes:</b> every stop has a notes box where the group can post notes and photos. People you share this page with need to be signed in to Claude with Contributor access. People outside your organization need Editor access.</p></details></div></article>`+
+      rankHtml()+REAL.map(d=>`<button type="button" class="card tone-${tone('city',DAYS.indexOf(d))}" data-go="${d.id}"><div class="pad"><h3>${esc(d.title)}</h3><p class="when">${d.date}${d.id===todayId?' · today':''}</p><p class="sum">${d.stops.map(s=>esc(s.h)).join(' · ')}</p></div></button>`).join('');
+    pesos();
+    return;
+  }
+  const d=day();
+  let h=`<article class="card tone-${tone('city',DAYS.indexOf(d))}${sel<0?' sel':''}" data-i="-1">${photo('city',DAYS.indexOf(d))}<div class="pad"><h2>${esc(d.title)}</h2><p class="when">${d.date}${d.id===todayId?' · today':''}${d.open?'<span class="flag open">Not locked in</span>':''}</p><p class="sum">${esc(d.sum)}</p>${rateRow()}`+
+    (d.tips||[]).concat(d.near?[]:[RIDE,LAST]).filter(t=>t&&!/^Why/.test(t.h)).map(t=>{const tl=t.h==='Timeline',items=tl?t.items.join(' ').replace(/([.!?])\s+(?=[A-Z0-9])/g,'$1\n').split('\n'):t.items;
+      return `<details class="tips"${tl?' open':''}><summary>${esc(t.h)}</summary><ul>${items.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></details>`}).join('')+navRow(d,-1)+`</div></article>`;
+  d.stops.forEach((s,i)=>{
+    const id=d.id+'-'+i,lab=labelFor(d,i);
+    h+=`<article class="card tone-${tone(s.p||'rest')}${done[id]?' done':''}${i===sel?' sel':''}" data-i="${i}">${photo(s.p||'rest')}<div class="pad">
+      <div class="head"><span class="num${s.opt?' opt':''}${lab?'':' none'}">${lab||'·'}</span>
+        <div><h3>${esc(s.h)}${s.flag?`<span class="flag ${s.flag[0]}">${s.flag[1]}</span>`:''}</h3>${s.t?`<p class="when">${esc(s.t)}</p>`:''}</div>
+        <label class="tick"><input type="checkbox" id="done-${id}" data-id="${id}"${done[id]?' checked':''}>Done</label></div>
+      ${scoreLine(s.p)}${s.note?`<p class="note">${esc(s.note)}</p>`:''}
+      ${extra(s.p)}
+      ${s.ways&&s.p?(wayState(d,i),`<p class="sec">Getting here from ${esc(P[s.from].s)} <span class="hint">tap an option to draw it</span></p>${waysHtml(s.ways,id,false,s.from,s.p)}`):''}
+      ${s.back?`<p class="sec">Back to the hotel</p>${waysHtml(s.back,id,true,s.p,'home')}`:''}
+      ${s.ways&&s.p?`<p class="live" data-live>${liveHtml(d,i)}</p>`:''}
+      ${s.p?`<div class="btns"><a class="main" target="_blank" rel="noopener" href="${gm(null,s.p,'transit')}">Directions from where I am</a><a target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(P[s.p].q)}">Map and reviews</a><button type="button" class="tonotes">Add a note or photo</button></div>${more(s.p)}${notesBox(s.p,id)}`:''}
+      ${navRow(d,i)}</div></article>`;
+  });
+  deck.innerHTML=h;
+  pesos();
+  paintNotes();
+}
+/* Group notes: shared rows in db collection "notes" {p, text, by, at, img}; photos are uploaded assets */
+const LS={get(k,d){try{const v=JSON.parse(localStorage.getItem(k));return v==null?d:v}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+let queue=LS.get('bkk-trip-queue',[]),flushing=false;const myNotes=LS.get('bkk-trip-mynotes',{});
+const netEl=document.getElementById('net');
+function netState(){const off=navigator.onLine===false;netEl.hidden=!off&&!queue.length;netEl.textContent=off?'Offline. Showing the copy saved on this phone.'+(queue.length?' '+queue.length+' note'+(queue.length>1?'s':'')+' will send when you reconnect.':''):queue.length?'Sending saved notes…':''}
+async function flush(){
+  if(flushing||!queue.length||!shared.db||navigator.onLine===false)return;
+  flushing=true;
+  try{while(queue.length){await shared.db.collection('notes').add(queue[0]);queue.shift();LS.set('bkk-trip-queue',queue)}}catch(e){}
+  flushing=false;netState();paintNotes();
+}
+addEventListener('online',()=>{netState();flush()});addEventListener('offline',netState);
+const drafts={},shared={list:LS.get('bkk-trip-notes-cache',[]),ready:false,state:'loading',db:null,assets:null,user:null,me:null,can:null,names:{}};
+function paintNotes(){
+  deck.querySelectorAll('.gn').forEach(box=>{
+    const p=box.dataset.p,list=box.querySelector('.gn-list'),mine=shared.list.filter(n=>n.p===p).concat(queue.filter(n=>n.p===p).map(n=>Object.assign({wait:1},n)));
+    box.querySelector('.gn-n').textContent=mine.length?'· '+mine.length:'';
+    list.textContent='';
+    mine.forEach(n=>{
+      const el=document.createElement('div');el.className='gn-item';
+      const who=document.createElement('p');who.className='gn-who';
+      const nm=(shared.names[n.by]&&shared.names[n.by].name)||'Someone';
+      who.textContent=(n.wait?'Waiting to send · ':'')+nm+(n.at?' · '+new Date(n.at).toLocaleString([], {day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'');
+      el.appendChild(who);
+      if(n.text){const t=document.createElement('p');t.className='gn-text';t.textContent=String(n.text);el.appendChild(t)}
+      if(n.img&&/^[\w.:@+~-]+$/.test(String(n.img))){const a=document.createElement('a');a.href='/_blob/'+n.img;a.target='_blank';a.rel='noopener';const im=document.createElement('img');im.src='/_blob/'+n.img;im.alt='Photo from '+nm;im.loading='lazy';a.appendChild(im);el.appendChild(a)}
+      if(!n.wait&&shared.me&&n.by===shared.me){const b=document.createElement('button');b.type='button';b.className='gn-del';b.textContent='Delete';b.dataset.del=n.id;b.dataset.img=n.img||'';el.appendChild(b)}
+      list.appendChild(el);
+    });
+    const form=box.querySelector('.gn-form'),off=box.querySelector('.gn-off');
+    const ok=shared.db&&shared.can!==false&&shared.state!=='off';
+    form.hidden=!ok;box.querySelector('.gn-file').hidden=!shared.assets;
+    off.textContent=ok?(shared.state==='slow'?'Notes may be out of date. Still connecting.':''):
+      shared.state==='loading'?'Loading group notes…':
+      shared.db&&shared.can===false?'You can read notes here. To add your own, ask the owner to invite you by email from the Share menu with edit access.':
+      'Group notes are read-only on the public link. Your own note above stays on this phone. To post to the group, the owner invites you by email from the Share menu with edit access.';
+  });
+}
+async function initShared(){
+  if(!window.claude||!window.claude.use){shared.state='off';paintNotes();return}
+  const timer=setTimeout(()=>{if(shared.state==='loading'){shared.state=shared.db?'slow':'off';paintNotes()}},10000);
+  try{
+    const [db,user]=await Promise.all([claude.use('db'),claude.use('user')]);
+    shared.db=db;shared.user=user;
+    claude.use('assets').then(a=>{shared.assets=a;paintNotes()},()=>{});
+    if(!db){clearTimeout(timer);shared.state='off';paintNotes();return}
+    if(user){shared.me=await user.id();shared.can=await user.can('data.write')}
+    db.collection('notes').onSnapshot(async snap=>{
+      shared.list=snap.docs.map(d=>Object.assign({id:d.id},d.data())).filter(n=>n&&typeof n.p==='string').sort((a,b)=>(a.at||0)-(b.at||0));
+      if(!snap.metadata.fromCache){LS.set('bkk-trip-notes-cache',shared.list.slice(-300));flush()}
+      if(!snap.metadata.fromCache||shared.state==='loading'){if(!snap.metadata.fromCache)clearTimeout(timer);shared.state=snap.metadata.fromCache?'loading':'ok'}
+      if(shared.state==='loading'&&shared.list.length)shared.state='ok';
+      paintNotes();
+      if(user){try{shared.names=await user.profiles([...new Set(shared.list.map(n=>n.by).filter(Boolean))]);paintNotes()}catch(e){}}
+    },()=>{clearTimeout(timer);shared.state='off';paintNotes()});
+  }catch(e){clearTimeout(timer);shared.state='off';paintNotes()}
+}
+async function shrink(file){
+  try{
+    const bmp=await createImageBitmap(file),k=Math.min(1,1600/Math.max(bmp.width,bmp.height));
+    const c=document.createElement('canvas');c.width=Math.round(bmp.width*k);c.height=Math.round(bmp.height*k);
+    c.getContext('2d').drawImage(bmp,0,0,c.width,c.height);
+    const blob=await new Promise(r=>c.toBlob(r,'image/jpeg',.85));
+    return blob||file;
+  }catch(e){return file}
+}
+deck.addEventListener('click',e=>{const b=e.target.closest('.tonotes');if(!b)return;const g=b.closest('.card').querySelector('.gn');if(g){const card=b.closest('.card'),sc=wide.matches?deck:card,a=sc.getBoundingClientRect(),q=g.getBoundingClientRect();sc.scrollTo({top:sc.scrollTop+q.top-a.top-12,behavior:reduce?'auto':'smooth'});const t=g.querySelector('textarea');if(t)t.focus({preventScroll:true})}});
+deck.addEventListener('click',e=>{
+  const o=e.target.closest('.opt');if(!o||cur==='all')return;
+  const card=o.closest('.card'),i=+card.dataset.i,d=day();
+  waySel[d.id+'-'+i]={back:o.parentElement.dataset.back==='1',i:+o.dataset.w};
+  card.querySelectorAll('.opt').forEach(x=>{x.classList.toggle('on',x===o);x.setAttribute('aria-pressed',x===o)});
+  const lv=card.querySelector('[data-live]');if(lv)lv.innerHTML=liveHtml(d,i);
+  if(sel!==i)select(i,'deck');else frame();
+});
+deck.addEventListener('input',e=>{const t=e.target.closest('.gn textarea');if(!t)return;if(t.classList.contains('mynote')){myNotes[t.dataset.p]=t.value;LS.set('bkk-trip-mynotes',myNotes)}else drafts[t.closest('.gn').dataset.p]=t.value});
+deck.addEventListener('change',e=>{const f=e.target.closest('.gn-file input');if(f)f.nextElementSibling.textContent=f.files[0]?f.files[0].name:'Add photo'});
+deck.addEventListener('submit',async e=>{
+  const form=e.target.closest('.gn-form');if(!form)return;
+  e.preventDefault();
+  const box=form.closest('.gn'),p=box.dataset.p,ta=form.querySelector('textarea'),fi=form.querySelector('input[type=file]'),msg=form.querySelector('.gn-msg'),btn=form.querySelector('button');
+  const text=ta.value.trim(),file=fi.files[0];
+  if(!text&&!file){msg.textContent='Write a note or choose a photo first.';return}
+  if(navigator.onLine===false){
+    if(text){queue.push({p,text,by:shared.me||null,at:Date.now(),img:null});LS.set('bkk-trip-queue',queue);drafts[p]='';ta.value='';netState();paintNotes()}
+    box.querySelector('.gn-msg').textContent=file?'Photos need a connection. '+(text?'Your note is saved and will send later.':'Try again when you are online.'):'Saved on this phone. It will send when you are back online.';
+    return;
+  }
+  btn.disabled=true;msg.textContent=file?'Uploading photo…':'Saving…';
+  try{
+    let img=null;
+    if(file&&shared.assets){const up=await shared.assets.upload(await shrink(file));img=up.id}
+    await shared.db.collection('notes').add({p,text,by:shared.me||null,at:Date.now(),img});
+    drafts[p]='';ta.value='';fi.value='';fi.nextElementSibling.textContent='Add photo';msg.textContent='';
+  }catch(err){
+    msg.textContent=err&&err.code==='quota_exceeded'?'Storage is full. Delete some photos first.':'Could not save'+(err&&err.message?': '+err.message:'')+'. Your note is still in the box. Try again.';
+  }
+  btn.disabled=false;
+});
+deck.addEventListener('click',async e=>{
+  const b=e.target.closest('.gn-del');if(!b||!shared.db)return;
+  if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='Tap again to delete';return}
+  b.disabled=true;
+  try{await shared.db.collection('notes').doc(b.dataset.del).delete();if(b.dataset.img&&shared.assets)shared.assets.delete(b.dataset.img).catch(()=>{})}catch(err){b.disabled=false;b.textContent='Could not delete. Try again'}
+});
+function renderTabs(){
+  tabs.innerHTML=`<button type="button" role="tab" class="tab" data-day="all" aria-selected="${cur==='all'}"><small>Trip</small><span>All</span></button>`+
+    REAL.map(d=>`<button type="button" role="tab" class="tab${d.id===todayId?' today':''}" data-day="${d.id}" aria-selected="${d.id===cur}"><small>${d.id===todayId?'Today':d.dow}</small><span>${d.d}</span></button>`).join('')+`<button type="button" role="tab" class="tab" data-day="near" aria-selected="${cur==='near'}"><small>Near</small><span>Hotel</span></button>`;
+}
+function showCard(i,smooth){
+  const c=deck.querySelector(`.card[data-i="${i}"]`);if(!c)return;
+  lock=Date.now()+700;
+  /* Scroll only the card strip itself. scrollIntoView also moves every scrollable ancestor, which can leave the layout shifted on phones. */
+  const behavior=smooth&&!reduce?'smooth':'auto',d=deck.getBoundingClientRect(),r=c.getBoundingClientRect();
+  if(wide.matches){if(r.top<d.top||r.bottom>d.bottom)deck.scrollTo({top:deck.scrollTop+r.top-d.top-4,behavior})}
+  else deck.scrollTo({left:deck.scrollLeft+r.left+r.width/2-(d.left+d.width/2),top:0,behavior});
+}
+function settle(){if(!wide.matches&&deck.scrollTop)deck.scrollTop=0;if(window.scrollX||window.scrollY)window.scrollTo(0,0);const se=document.scrollingElement;if(se&&(se.scrollTop||se.scrollLeft)){se.scrollTop=0;se.scrollLeft=0}}
+deck.addEventListener('scroll',settle,{passive:true});
+addEventListener('scroll',settle,{passive:true});
+document.addEventListener('focusout',()=>setTimeout(settle,60));
+if(window.visualViewport)visualViewport.addEventListener('resize',()=>setTimeout(settle,60));
+function setDay(id,s){
+  cur=id;sel=s==null?-1:s;renderTabs();renderDeck();
+  lock=Date.now()+700;deck.scrollLeft=0;deck.scrollTop=0;
+  if(sel>=0)showCard(sel,false);
+  frame();
+  const t=tabs.querySelector('[aria-selected="true"]');if(t)tabs.scrollTo({left:t.offsetLeft-(tabs.clientWidth-t.offsetWidth)/2});
+}
+function select(i,src){
+  if(cur==='all')return;
+  const d=day();if(i<-1||i>=d.stops.length)return;
+  sel=i;
+  deck.querySelectorAll('.card').forEach(c=>c.classList.toggle('sel',+c.dataset.i===i));
+  if(src!=='deck')showCard(i,true);
+  frame();
+}
+
+tabs.addEventListener('click',e=>{const b=e.target.closest('.tab');if(b)setDay(b.dataset.day)});
+deck.addEventListener('click',e=>{
+  const g=e.target.closest('[data-go]');if(g){setDay(g.dataset.go,g.dataset.stop!=null?+g.dataset.stop:null);return}
+  const n=e.target.closest('[data-to]');if(n){select(+n.dataset.to,'nav');return}
+  if(e.target.closest('a,label,input,textarea,button,.gn'))return;
+  const c=e.target.closest('.card');if(c&&cur!=='all'&&+c.dataset.i!==sel)select(+c.dataset.i,'card');
+});
+deck.addEventListener('change',e=>{
+  const c=e.target.closest('input[data-id]');if(!c)return;
+  if(c.checked)done[c.dataset.id]=1;else delete done[c.dataset.id];
+  save();c.closest('.card').classList.toggle('done',c.checked);draw();
+});
+let st=0;
+deck.addEventListener('scroll',()=>{
+  if(wide.matches||cur==='all')return;
+  clearTimeout(st);
+  st=setTimeout(()=>{
+    if(Date.now()<lock)return;
+    const r=deck.getBoundingClientRect(),mid=r.left+r.width/2;let best=null;
+    deck.querySelectorAll('.card').forEach(c=>{const q=c.getBoundingClientRect(),dd=Math.abs(q.left+q.width/2-mid);if(!best||dd<best.dd)best={dd,c}});
+    if(best&&+best.c.dataset.i!==sel)select(+best.c.dataset.i,'deck');
+  },110);
+},{passive:true});
+addEventListener('keydown',e=>{
+  if(e.target.closest&&e.target.closest('input,a,textarea'))return;
+  if(e.key==='ArrowRight')select(sel+1,'key');else if(e.key==='ArrowLeft')select(sel-1,'key');
+});
+
+const pts=new Map();let moved=false,pinch=null;
+svg.addEventListener('pointerdown',e=>{
+  try{svg.setPointerCapture(e.pointerId)}catch(_){}
+  cancelAnimationFrame(anim);
+  if(pts.size===0)moved=false;
+  pts.set(e.pointerId,[e.clientX,e.clientY]);
+  if(pts.size===2){const [a,b]=[...pts.values()];pinch={d:Math.hypot(a[0]-b[0],a[1]-b[1])||1,s:view.s}}
+});
+svg.addEventListener('pointermove',e=>{
+  const p=pts.get(e.pointerId);if(!p)return;
+  if(pts.size===1){
+    const dx=e.clientX-p[0],dy=e.clientY-p[1];
+    if(!moved&&Math.hypot(dx,dy)<6)return;
+    moved=true;view.lng-=dx/(view.s*COS);view.lat+=dy/view.s;
+    pts.set(e.pointerId,[e.clientX,e.clientY]);draw();
+  }else if(pinch){
+    pts.set(e.pointerId,[e.clientX,e.clientY]);
+    const [a,b]=[...pts.values()];
+    view.s=clamp(pinch.s*Math.hypot(a[0]-b[0],a[1]-b[1])/pinch.d);moved=true;draw();
+  }
+});
+const up=e=>{
+  if(!pts.has(e.pointerId))return;
+  pts.delete(e.pointerId);if(pts.size<2)pinch=null;
+  if(e.type==='pointerup'&&!moved&&pts.size===0){
+    const el=document.elementFromPoint(e.clientX,e.clientY),g=el&&el.closest&&el.closest('.pin');
+    if(g){if(cur==='all')setDay(g.dataset.day,+g.dataset.i);else select(+g.dataset.i,'map')}
+  }
+};
+svg.addEventListener('pointerup',up);svg.addEventListener('pointercancel',up);
+svg.addEventListener('wheel',e=>{e.preventDefault();cancelAnimationFrame(anim);view.s=clamp(view.s*Math.exp(-e.deltaY*.0015));draw()},{passive:false});
+document.getElementById('zin').addEventListener('click',()=>go({...view,s:clamp(view.s*1.6)}));
+document.getElementById('zout').addEventListener('click',()=>go({...view,s:clamp(view.s/1.6)}));
+document.getElementById('zfit').addEventListener('click',()=>{measure();go(fitTarget())});
+
+function size(){
+  const r=svg.getBoundingClientRect();if(!r.width)return;
+  W=r.width;H=r.height;svg.setAttribute('viewBox',`0 0 ${W} ${H}`);
+  measure();
+  if(!fitted){Object.assign(view,fitTarget());fitted=true}
+  draw();
+}
+function start(s){
+  s=s||{};
+  cur=(s.cur==='all'||DAYS.some(d=>d.id===s.cur))?s.cur:(todayId||'all');
+  sel=cur!=='all'&&Number.isInteger(s.sel)&&s.sel>=-1&&s.sel<day().stops.length?s.sel:-1;
+  if(s.drafts&&typeof s.drafts==='object')Object.keys(s.drafts).forEach(k=>{if(typeof s.drafts[k]==='string')drafts[k]=s.drafts[k]});
+  renderTabs();renderDeck();size();initShared();netState();
+if(!window.claude&&(location.protocol==='https:'||location.hostname==='localhost')&&'serviceWorker' in navigator){
+  const l=document.createElement('link');l.rel='manifest';l.href='manifest.webmanifest';document.head.appendChild(l);
+  const i=document.createElement('link');i.rel='apple-touch-icon';i.href='icon-180.png';document.head.appendChild(i);
+  navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+  if(sel>=0){showCard(sel,false);fitted=false;frame();fitted=true}
+  if('ResizeObserver' in window)new ResizeObserver(size).observe(svg);else addEventListener('resize',size);
+  wide.addEventListener&&wide.addEventListener('change',()=>{size();settle();if(cur!=='all'&&sel>=0)showCard(sel,false);frame()});
+}
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{COL=null;draw()});
+new MutationObserver(()=>{COL=null;draw()}).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+const hot=window.claude&&window.claude.hot;
+if(hot&&hot.snapshot)hot.snapshot(()=>({cur,sel,drafts}));
+if(hot&&hot.ready)hot.ready(start);else start(hot&&hot.data);
+</script>
+</body>
+</html>
