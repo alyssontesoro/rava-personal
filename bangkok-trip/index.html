@@ -360,6 +360,8 @@ details.more .sec{margin:10px 0 6px}
 .pb-ghost{position:fixed;z-index:50;pointer-events:none;list-style:none;margin:0;box-shadow:0 10px 26px rgba(0,0,0,.28);background:var(--soft);font-family:inherit}
 details.pb-day{padding:0}
 details.pb-day .pb-list{padding:0 8px 8px!important}
+.backplan{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 14px 0 12px;margin:0 0 8px;border-radius:999px;border:1px solid var(--accent);background:var(--accent-soft);color:var(--accent);font-weight:700;font-size:.88rem;cursor:pointer}
+.pk-more{width:100%;min-height:44px;margin-top:10px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--accent);font-weight:700;font-size:.86rem;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;padding:4px 10px}
 </style>
 </head>
 <body>
@@ -1051,7 +1053,8 @@ function extra(p){
 function more(p){
   if(p==='home')return '';
   const q=encodeURIComponent(P[p].q);
-  return `<p class="live">Read the reviews: <a target="_blank" rel="noopener" href="https://www.tripadvisor.com/Search?q=${q}">Tripadvisor</a><a target="_blank" rel="noopener" href="https://www.youtube.com/results?search_query=${q}">YouTube</a><a target="_blank" rel="noopener" href="https://www.google.com/search?tbm=vid&q=${q}%20tiktok">TikTok</a><a target="_blank" rel="noopener" href="https://www.reddit.com/search/?q=${q}">Reddit</a></p>`;
+  const A=(u,t)=>`<a target="_blank" rel="noopener" href="${u}">${t}</a>`,g='https://www.google.com/search?';
+  return `<p class="live">Watch: ${A('https://www.youtube.com/results?search_query='+q,'YouTube')}${A(g+'tbm=vid&q='+q+'%20tiktok','TikTok')}${A(g+'tbm=vid&q='+q+'%20instagram%20reels','Instagram')}${A(g+'tbm=isch&q='+q,'Photos')}</p><p class="live">Read: ${A('https://www.tripadvisor.com/Search?q='+q,'Tripadvisor')}${A('https://www.reddit.com/search/?q='+q,'Reddit')}${A(g+'q='+q+'%20blog%20guide','Blogs')}</p>`;
 }
 function notesBox(p,id){
   return `<section class="gn" data-p="${p}"><label class="sec" for="my-${id}">My note, saved on this phone</label>
@@ -1095,6 +1098,9 @@ deck.addEventListener('change',e=>{
   if(r>0.5&&r<5){RATE=r;try{localStorage.setItem('bkk-trip-rate',String(r))}catch(err){}}
   renderDeck();
 });
+let planBack=null;
+const planSnap=()=>({left:deck.scrollLeft,top:deck.scrollTop,tops:[...deck.children].map(c=>c.scrollTop),open:[...deck.querySelectorAll('details')].map(d=>d.open)});
+const backBtn=()=>planBack?`<button type="button" class="backplan" data-backplan>${CHEV(0)}Back to Our Plan</button>`:'';
 function renderDeck(){
   deck.classList.toggle('planmode',plan);
   if(plan){renderPlan();return}
@@ -1111,12 +1117,12 @@ function renderDeck(){
     return;
   }
   const d=day();
-  let h=`<article class="card tone-${tone('city',DAYS.indexOf(d))}${sel<0?' sel':''}" data-i="-1">${photo('city',DAYS.indexOf(d))}<div class="pad"><h2>${esc(d.title)}</h2><p class="when">${d.date}${d.id===todayId?' · today':''}${d.open?'<span class="flag open">Not locked in</span>':''}</p><p class="sum">${esc(d.sum)}</p>${rateRow()}`+
+  let h=`<article class="card tone-${tone('city',DAYS.indexOf(d))}${sel<0?' sel':''}" data-i="-1">${photo('city',DAYS.indexOf(d))}<div class="pad">${backBtn()}<h2>${esc(d.title)}</h2><p class="when">${d.date}${d.id===todayId?' · today':''}${d.open?'<span class="flag open">Not locked in</span>':''}</p><p class="sum">${esc(d.sum)}</p>${rateRow()}`+
     (d.tips||[]).concat(d.near?[]:[RIDE,LAST]).filter(t=>t&&!/^Why/.test(t.h)).map(t=>{const tl=t.h==='Timeline',items=tl?t.items.join(' ').replace(/([.!?])\s+(?=[A-Z0-9])/g,'$1\n').split('\n'):t.items;
       return `<details class="tips"${tl?' open':''}><summary>${esc(t.h)}</summary><ul>${items.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></details>`}).join('')+navRow(d,-1)+`</div></article>`;
   d.stops.forEach((s,i)=>{
     const id=d.id+'-'+i,lab=labelFor(d,i);
-    h+=`<article class="card tone-${tone(s.p||'rest')}${done[id]?' done':''}${i===sel?' sel':''}" data-i="${i}">${photo(s.p||'rest')}<div class="pad">
+    h+=`<article class="card tone-${tone(s.p||'rest')}${done[id]?' done':''}${i===sel?' sel':''}" data-i="${i}">${photo(s.p||'rest')}<div class="pad">${backBtn()}
       <div class="head"><span class="num${s.opt?' opt':''}${lab?'':' none'}">${lab||'·'}</span>
         <div><h3>${esc(s.h)}${s.flag?`<span class="flag ${s.flag[0]}">${s.flag[1]}</span>`:''}</h3>${s.t?`<p class="when">${esc(s.t)}</p>`:''}</div>
         <label class="tick"><input type="checkbox" id="done-${id}" data-id="${id}"${done[id]?' checked':''}>Done</label></div>
@@ -1276,7 +1282,7 @@ function pickHtml(p){
   return `<div class="pk-card tone-${tone(p)}" data-p="${p}" tabindex="0" role="group" aria-label="${esc(P[p].n)}. Swipe up to like it, down to skip it.">${photo(p)}<div class="pk-in"><h4>${esc(P[p].n)}</h4>${scoreLine(p)}
     <p class="pk-f"><b>My plan</b> ${rd?esc(dayName(rd.id)):'An optional extra'+(w?', '+esc(w.tag.replace('Optional, ','')):'')}</p>
     ${BEST[p]?`<p class="pk-f"><b>Best</b> ${esc(BEST[p][0])}</p>`:(HOURS[p]&&HOURS[p][0]?`<p class="pk-f"><b>Hours</b> ${esc(HOURS[p][0])}</p>`:'')}
-    ${c?`<p class="pk-f"><b>Cost</b> ${esc(c)}</p>`:''}</div><span class="pk-stamp yes">Like</span><span class="pk-stamp no">Not for us</span></div>`;
+    ${c?`<p class="pk-f"><b>Cost</b> ${esc(c)}</p>`:''}${w?`<button type="button" class="pk-more" data-go="${w.id}" data-stop="${w.i}">What to do, how to get there, videos${CHEV(1)}</button>`:''}</div><span class="pk-stamp yes">Like</span><span class="pk-stamp no">Not for us</span></div>`;
 }
 function planText(){
   const b=board(),liked=PLACES.filter(p=>PL.v[p]===1&&!placed(p)),nos=PLACES.filter(p=>PL.v[p]===-1);
@@ -1293,7 +1299,7 @@ function renderPlan(){
     ${voted.length?`<details class="more"><summary>Your picks<span class="n">${voted.length}</span></summary><ul class="pk-list">${voted.map(p=>`<li><span>${esc(P[p].n)}</span><button type="button" data-vote="1" data-p="${p}" aria-pressed="${PL.v[p]===1}">Like</button><button type="button" data-vote="-1" data-p="${p}" aria-pressed="${PL.v[p]===-1}">No</button></li>`).join('')}</ul></details>`:''}
     <p class="fine">Saved on this phone only. My recommended days stay as they are in the day tabs.</p></div></article>
   <article class="card plan-board tone-sky" data-i="-1"><div class="pad"><h3>Arrange your days</h3>
-    <p class="sum">Drag a place by its handle, or tap Move. It starts as my plan, and each place keeps the day I suggested.</p>
+    <p class="sum">Drag a place by its handle, or tap Move. Tap a name for what to do there, how to get there and videos. It starts as my plan.</p>
     <div class="pb-actions"><button type="button" data-plan="copy">Copy our plan</button><button type="button" data-plan="reset"${PL.b?'':' disabled'}>${pbReset?'Tap again to confirm':'Back to my plan'}</button></div>
     ${pbMsg?`<p class="pb-msg" role="status">${esc(pbMsg)}</p>`:''}${pbText?`<textarea class="pb-text" readonly aria-label="Our plan as text">${esc(planText())}</textarea>`:''}
     ${sec('tray','Liked, not placed yet',tray.length?tray.length+' to place':'',tray,tray.length?'':'<p class="pb-empty">Places you like that are not on a day show up here.</p>')}
@@ -1415,9 +1421,12 @@ function select(i,src){
   frame();
 }
 
-tabs.addEventListener('click',e=>{const b=e.target.closest('.tab');if(b)setDay(b.dataset.day)});
+tabs.addEventListener('click',e=>{const b=e.target.closest('.tab');if(b){planBack=null;setDay(b.dataset.day)}});
 deck.addEventListener('click',e=>{
-  const g=e.target.closest('[data-go]');if(g){setDay(g.dataset.go,g.dataset.stop!=null?+g.dataset.stop:null);return}
+  if(e.target.closest('[data-backplan]')){const s=planBack;planBack=null;setDay('plan');
+    if(s){deck.querySelectorAll('details').forEach((d,i)=>{if(s.open[i])d.open=true});[...deck.children].forEach((c,i)=>{c.scrollTop=s.tops[i]||0});lock=Date.now()+700;deck.scrollLeft=s.left;deck.scrollTop=s.top;measure()}
+    return}
+  const g=e.target.closest('[data-go]');if(g){if(plan)planBack=planSnap();setDay(g.dataset.go,g.dataset.stop!=null?+g.dataset.stop:null);return}
   const n=e.target.closest('[data-to]');if(n){select(+n.dataset.to,'nav');return}
   if(e.target.closest('a,label,input,textarea,button,.gn'))return;
   const c=e.target.closest('.card');if(c&&cur!=='all'&&+c.dataset.i!==sel)select(+c.dataset.i,'card');
@@ -1469,7 +1478,7 @@ const up=e=>{
   pts.delete(e.pointerId);if(pts.size<2)pinch=null;
   if(e.type==='pointerup'&&!moved&&pts.size===0){
     const el=document.elementFromPoint(e.clientX,e.clientY),g=el&&el.closest&&el.closest('.pin');
-    if(g){if(cur==='all')setDay(g.dataset.day,+g.dataset.i);else select(+g.dataset.i,'map')}
+    if(g){if(cur==='all'){if(plan)planBack=planSnap();setDay(g.dataset.day,+g.dataset.i)}else select(+g.dataset.i,'map')}
   }
 };
 svg.addEventListener('pointerup',up);svg.addEventListener('pointercancel',up);
