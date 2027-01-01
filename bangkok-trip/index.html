@@ -275,6 +275,29 @@ details.more>summary,details.tips>summary{min-height:44px}
 .opt.on small.desc2{display:block}
 .opt.car:not(.on) .b{display:block}
 .mynote,.gn textarea,.rate input{background:var(--surface)}
+.eats{list-style:none;padding:0!important;display:flex;flex-direction:column;gap:8px}
+.eat{background:var(--soft);border-radius:10px;padding:8px 10px;margin:0!important}
+.eat p{margin:0}
+.eat p+p{margin-top:2px}
+.eat-n{font-weight:700;font-size:.95rem}
+.eat b{font-size:.7rem;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);margin-right:4px}
+.eat-x{color:var(--muted);font-size:.82rem}
+.aw{display:inline-block;margin-left:6px;font-size:.72rem;font-weight:700;font-style:normal;letter-spacing:.03em;border:1px solid currentColor;border-radius:999px;padding:0 7px;color:var(--accent);vertical-align:middle;white-space:nowrap}
+.aw.star{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.rank button{grid-template-columns:minmax(0,1fr)}
+.rank button:has(.sc){grid-template-columns:38px minmax(0,1fr)}
+.rank .row{background:var(--soft);border-radius:10px;padding:8px 10px;font-size:.9rem}
+.zoom.mine{right:auto;left:12px}
+#zme{display:grid;place-items:center;color:var(--ink)}
+#zme[aria-pressed="true"]{color:#1769d1;border-color:#1769d1}
+#net:not([hidden])~#meMsg{top:calc(max(10px,env(safe-area-inset-top)) + 100px)}
+.loc{pointer-events:none}
+.loc .acc{fill:#1a73e8;opacity:.15}
+.loc .halo{fill:#fff;stroke:rgba(0,0,0,.25);stroke-width:1}
+.loc .dot{fill:#1a73e8}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) #zme[aria-pressed="true"]{color:#7db7ff;border-color:#7db7ff}}
+:root[data-theme="dark"] #zme[aria-pressed="true"]{color:#7db7ff;border-color:#7db7ff}
+@media (min-width:900px){.zoom.mine{left:auto;right:12px;top:162px}}
 </style>
 </head>
 <body>
@@ -286,7 +309,9 @@ details.more>summary,details.tips>summary{min-height:44px}
   <button type="button" id="zout" aria-label="Zoom out">&minus;</button>
   <button type="button" id="zfit" class="fit" aria-label="Fit the day's stops">FIT</button>
 </div>
+<div class="zoom mine"><button type="button" id="zme" aria-label="Show where I am on the map" aria-pressed="false"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="12" cy="12" r="6.5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="2.6" fill="currentColor"/><path d="M12 2v3.5M12 18.5V22M2 12h3.5M18.5 12H22" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></div>
 <p class="net" id="net" role="status" hidden></p>
+<p class="net" id="meMsg" role="status" hidden></p>
 <div class="deck" id="deck"></div>
 
 <script src="photos.js"></script>
@@ -809,9 +834,50 @@ function draw(){
   const bw=r1(km*pxKm),bx=pad.l+14,by=H-pad.b-12;
   h+=`<path class="bar" d="M${bx} ${by-5}v5h${bw}v-5"/><text class="barl" x="${bx+bw+6}" y="${by+1}">${km<1?km*1000+' m':km+' km'}</text>`;
   if(MAPD)h+=`<text class="att" x="${W-pad.r-8}" y="${by+1}" text-anchor="end">© OpenStreetMap contributors, Overture Maps</text>`;
+  if(me){const [x,y]=xy(me.ll),r=Math.min(600,me.acc*view.s/111320);
+    h+=`<g class="loc">${r>16?`<circle class="acc" cx="${x}" cy="${y}" r="${r1(r)}"/>`:''}<circle class="halo" cx="${x}" cy="${y}" r="10"/><circle class="dot" cx="${x}" cy="${y}" r="6.5"/></g>`}
   svg.innerHTML=h;
 }
 
+/* Live location. The position stays on this phone: it is drawn on the map and never stored or sent anywhere. */
+let me=null,meWatch=null,meOn=false,meT=0;
+const meBtn=document.getElementById('zme'),meMsg=document.getElementById('meMsg');
+const kmLL=(A,B)=>{const t=x=>x*Math.PI/180,dl=t(B[0]-A[0]),dg=t(B[1]-A[1]),q=Math.sin(dl/2)**2+Math.cos(t(A[0]))*Math.cos(t(B[0]))*Math.sin(dg/2)**2;return 12742*Math.asin(Math.sqrt(q))};
+function meSay(t,keep){meMsg.textContent=t;meMsg.hidden=!t;clearTimeout(meT);if(t&&!keep)meT=setTimeout(()=>{meMsg.hidden=true},7000)}
+function meText(){
+  const d=cur==='all'?null:day(),s=d&&sel>=0?d.stops[sel]:null,p=s&&s.p&&s.p!=='home'?s.p:'home';
+  const km=kmLL(me.ll,P[p].ll),dist=km<1?Math.round(km*100)*10+' m':km.toFixed(1)+' km';
+  return 'You are '+dist+' from '+(p==='home'?'the hotel':P[p].n)+', in a straight line.';
+}
+const meFar=()=>kmLL(me.ll,P.home.ll)>150;
+function meCentre(){measure();go({lat:me.ll[0],lng:me.ll[1],s:Math.max(view.s,30000)})}
+function meWatchOn(){
+  if(meWatch!==null)return;
+  meWatch=navigator.geolocation.watchPosition(p=>{
+    const first=!me;
+    me={ll:[p.coords.latitude,p.coords.longitude],acc:p.coords.accuracy||0};
+    meBtn.setAttribute('aria-pressed','true');LS.set('bkk-trip-me',1);
+    if(first){if(meFar())meSay('You are outside Bangkok, so your dot is off this map.');else{meCentre();meSay(meText()+' Tap the button again to turn it off.')}}
+    draw();
+  },e=>{
+    if(e.code===1){meStop();meSay(window.claude?'Location is not available inside the Claude link. Open the Home Screen version of this map.':'Location is turned off for this page. Allow it in your phone settings, then tap again.')}
+    else if(!me)meSay('Still looking for you. It works best outdoors.');
+  },{enableHighAccuracy:true,maximumAge:10000,timeout:20000});
+}
+function meWatchOff(){if(meWatch!==null){navigator.geolocation.clearWatch(meWatch);meWatch=null}}
+function meStop(){meWatchOff();meOn=false;me=null;meBtn.setAttribute('aria-pressed','false');LS.set('bkk-trip-me',0);draw()}
+function meStart(){
+  if(!navigator.geolocation){meSay('This browser cannot share its location.');return}
+  meOn=true;meSay('Finding you...',true);meWatchOn();
+}
+meBtn.addEventListener('click',()=>{
+  if(!meOn){meStart();return}
+  if(!me){meSay('Still looking for you. It works best outdoors.');return}
+  if(meFar()){meStop();meSay('Location off.');return}
+  const [x,y]=xy(me.ll),cx=pad.l+(W-pad.l-pad.r)/2,cy=pad.t+(H-pad.t-pad.b)/2;
+  if(Math.hypot(x-cx,y-cy)<28){meStop();meSay('Location off.')}else{meCentre();meSay(meText())}
+});
+document.addEventListener('visibilitychange',()=>{if(!meOn)return;if(document.hidden)meWatchOff();else meWatchOn()});
 const gm=(from,to,mode)=>`https://www.google.com/maps/dir/?api=1${from?'&origin='+encodeURIComponent(P[from].q):''}&destination=${encodeURIComponent(P[to].q)}&travelmode=${mode}`;
 /* Opens the Moovit app with the stop as destination and the phone's location as the start. Falls back to the app store if Moovit is not installed. */
 function mv(to){const p=P[to],dl='moovit://directions?dest_lat='+p.ll[0]+'&dest_lon='+p.ll[1]+'&dest_name='+encodeURIComponent(p.n)+'&auto_run=true&partner_id=tripmap';
@@ -845,6 +911,26 @@ function scoreRows(p){
   const s=SCORE[p];if(!s)return '';
   return `<dt>Score</dt><dd>Experience ${s[0]} · Only here ${s[1]} · Ease ${s[2]} · Value ${s[3]}, each out of 5</dd>`+(s[5]?`<dt>Swap?</dt><dd>${esc(s[5])}</dd>`:'');
 }
+const EAT=[{"n": "Go-Ang Kaomunkai Pratunam", "a": "Bib Gourmand", "o": "Poached chicken rice (khao man gai). Add the fried chicken for a mixed plate.", "c": "About 50 to 95 baht a plate.", "w": "Phetchaburi Soi 30, 5 minutes' walk from the hotel.", "x": "Queues at lunch. The soup comes with it.", "q": "Go-Ang Kaomunkai Pratunam", "at": ["home", "goang", "platinum", "market", "cworld", "pier", "baiyoke"]}, {"n": "Sanguan Sri", "a": "Bib Gourmand", "o": "Massaman chicken curry, or the cassia-leaf curry.", "c": "About 200 to 300 baht each, my estimate from an older listing.", "w": "Witthayu Road by BTS Phloen Chit, one stop past Chit Lom.", "x": "An old-school lunch room, not a street stall.", "q": "Sanguan Sri restaurant Witthayu Bangkok", "at": ["erawan", "siam"]}, {"n": "Polo Fried Chicken", "a": "Bib Gourmand", "o": "Fried chicken under crispy garlic, with sticky rice and som tam.", "c": "Half 130 baht, whole 260 baht.", "w": "Soi Polo beside Lumphini Park, a short taxi ride.", "x": "", "q": "Polo Fried Chicken Soi Polo Bangkok", "at": ["mahanakhon", "erawan"]}, {"n": "Guay Jub Ouan Pochana", "a": "Bib Gourmand", "o": "Peppery rolled rice noodle soup with crispy pork.", "c": "About 50 to 100 baht a bowl.", "w": "Yaowarat Road, in front of the old cinema.", "x": "The broth is properly peppery.", "q": "Guay Jub Ouan Pochana Yaowarat", "at": ["yaowarat", "ongang"]}, {"n": "Nai Ek Roll Noodle", "a": "Michelin-listed", "o": "Rolled noodle soup with crispy pork belly.", "c": "40 baht regular, 60 baht large.", "w": "Yaowarat Road, near Soi 9.", "x": "Sources disagree on whether it is a Bib Gourmand or a listed entry.", "q": "Nai Ek Roll Noodle Yaowarat", "at": ["yaowarat", "ongang"]}, {"n": "Nai Mong Hoi Thod", "a": "Bib Gourmand", "o": "Crispy oyster omelette (hoi thod).", "c": "About 100 to 120 baht a plate.", "w": "Phlap Phla Chai Road, just off Yaowarat.", "x": "", "q": "Nai Mong Hoi Thod Bangkok", "at": ["yaowarat", "ongang"]}, {"n": "Lim Lao Ngow", "a": "Bib Gourmand", "o": "Fish-ball egg noodles.", "c": "About 60 to 100 baht a bowl.", "w": "Song Sawat Road, Chinatown. Evenings.", "x": "", "q": "Lim Lao Ngow fishball noodle Yaowarat", "at": ["yaowarat", "ongang"]}, {"n": "Pa Tong Go Savoey", "a": "Michelin-listed", "o": "Fried dough sticks with dipping custard.", "c": "About 50 to 80 baht a set.", "w": "Yaowarat Road.", "x": "Sources disagree on whether it is a Bib Gourmand or a listed entry.", "q": "Pa Tong Go Savoey Yaowarat", "at": ["yaowarat", "ongang"]}, {"n": "Woeng Nakhon Khasem crab fried rice", "a": "Michelin-listed", "o": "Crab fried rice (khao pad pu).", "c": "About 120 to 250 baht, by the crab price.", "w": "Off Yaowarat, towards Ong Ang.", "x": "One guide reports Bib Gourmands in 2019 and 2020. Current status not confirmed.", "q": "Khao Pad Pu Woeng Nakhon Khasem Bangkok", "at": ["yaowarat", "ongang"]}, {"n": "Raan Jay Fai", "a": "One star", "o": "Crab omelette, or drunken noodles with seafood.", "c": "Crab omelette 1,000 to 1,500 baht. Noodles from about 500 baht.", "w": "Maha Chai Road, a few doors from Thipsamai.", "x": "Reported open Wednesday to Saturday only, so closed on your Monday temple day. Cash, walk-in, very long waits. Ask the price before ordering.", "q": "Raan Jay Fai Bangkok", "at": ["thipsamai", "saket", "khaosan"]}, {"n": "Thipsamai", "a": "Michelin-listed", "o": "Pad thai wrapped in egg, with fresh orange juice.", "c": "About 100 baht for the basic plate, about 500 baht with river prawns.", "w": "Maha Chai Road, beside the Golden Mount.", "x": "Queue of 20 to 40 minutes at dinner. Listed in past guides. Current status not confirmed.", "q": "Thipsamai Pad Thai Pratu Phi", "at": ["thipsamai", "saket", "khaosan"]}, {"n": "Krua Apsorn", "a": "Bib Gourmand", "o": "Stir-fried crab with yellow chilli, and the crab omelette.", "c": "Mains about 150 to 400 baht.", "w": "Dinso Road near Democracy Monument, about 1 km from the Golden Mount.", "x": "Reported closed on Sundays. Open on your Monday.", "q": "Krua Apsorn Dinso Road", "at": ["saket", "khaosan", "palace", "thipsamai"]}, {"n": "Beer Hima", "a": "Bib Gourmand", "o": "Southern Thai curries. I could not confirm a signature dish.", "c": "Not confirmed.", "w": "Chatuchak district. Check the distance from the market before you go.", "x": "", "q": "Beer Hima restaurant Chatuchak", "at": ["chatuchak"]}, {"n": "Thai Niyom", "a": "Bib Gourmand", "o": "Regional Thai dishes. I could not confirm a signature dish.", "c": "Not confirmed.", "w": "Near BTS Asok and Nana, a short walk from Terminal 21.", "x": "", "q": "Thai Niyom restaurant Sukhumvit Bangkok", "at": ["t21"]}, {"n": "Ten Suns", "a": "Bib Gourmand", "o": "Braised beef noodles.", "c": "Not confirmed. Cash only.", "w": "Decho Road, a short walk from Mahanakhon.", "x": "", "q": "Ten Suns beef noodle Decho Road Bangkok", "at": ["mahanakhon"]}];
+const TEA={"items": ["ChaTraMue is the original Thai tea brand, since 1945. Look for the red thumbs-up logo at malls and BTS stations.", "Iced Thai milk tea is about 45 to 50 baht.", "Try the Thai tea soft serve, about 45 baht. Terminal 21 has a kiosk.", "Karun Thai Tea is the premium pick, about 95 baht, richer, and you choose the sugar level.", "Say \"wan noi\" for less sweet."], "at": ["siam", "t21", "cworld", "icon", "chatuchak", "platinum", "union"]};
+const DISH=[["Chicken rice (khao man gai)", "Go-Ang, 5 minutes from the hotel", "goang"], ["Pad thai in an egg wrap", "Thipsamai, Monday evening", "thipsamai"], ["Peppery rolled noodles (guay jub)", "Chinatown, Sunday", "yaowarat"], ["Oyster omelette (hoi thod)", "Nai Mong, Chinatown", "yaowarat"], ["Crab in yellow chilli", "Krua Apsorn, Monday", "saket"], ["Boat noodles, som tam, tom yum", "Pier 21 food court, 30 to 60 baht a dish", "t21"], ["Mango sticky rice", "Chinatown stalls, or SookSiam at ICONSIAM", "icon"], ["Coconut ice cream", "Chatuchak market", "chatuchak"], ["Thai milk tea", "ChaTraMue, in most malls", "siam"]];
+const gq=q=>'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(q);
+const eatItem=e=>`<li class="eat"><p class="eat-n">${esc(e.n)}<span class="aw${e.a==='One star'?' star':''}">${esc(e.a)}</span></p><p><b>Order</b> ${esc(e.o)}</p><p><b>Cost</b> ${esc(e.c)}</p><p><b>Where</b> ${esc(e.w)}</p>${e.x?`<p class="eat-x">${esc(e.x)}</p>`:''}<a class="src" target="_blank" rel="noopener" href="${gq(e.q)}">Open in Google Maps</a></li>`;
+function eatHtml(p){
+  const a=EAT.filter(e=>e.at.includes(p)),tea=TEA.at.includes(p);
+  return (a.length?`<details class="more"><summary>Michelin-listed food nearby<span class="n">${a.length}</span></summary><ul class="eats">${a.map(eatItem).join('')}</ul><p class="fine">Awards change every year. Check the Michelin Guide before you go out of your way.</p></details>`:'')+
+    (tea?`<details class="more"><summary>Thai milk tea here</summary><ul>${TEA.items.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></details>`:'');
+}
+function whereIs(p){for(const opt of [false,true])for(const d of REAL){const i=d.stops.findIndex(s=>s.p===p&&!!s.opt===opt);if(i>=0)return {id:d.id,i,tag:(opt?'Optional, ':'')+d.dow+' '+d.d}}
+  const n=DAYS.find(d=>d.near),i=n?n.stops.findIndex(s=>s.p===p):-1;return i>=0?{id:n.id,i,tag:'Near the hotel'}:null}
+function eatCard(){
+  const go=(p,inner)=>{const w=whereIs(p);return w?`<button type="button" data-go="${w.id}" data-stop="${w.i}">${inner}</button>`:`<div class="row">${inner}</div>`};
+  return `<article class="card tone-rose" data-i="-1">${photo('goang')}<div class="pad"><h3>Where to eat</h3><p class="sum">Michelin-listed places near your stops, and what to order. Tap one to open its stop.</p>
+    <p class="sec">Dishes to try</p><ol class="rank">${DISH.map(d=>`<li>${go(d[2],`<span>${esc(d[0])}<small>${esc(d[1])}</small></span>`)}</li>`).join('')}</ol>
+    <p class="sec">Michelin-listed</p><ol class="rank">${EAT.map(e=>{const w=whereIs(e.at[0]);return `<li>${go(e.at[0],`<span>${esc(e.n)} <em class="aw${e.a==='One star'?' star':''}">${esc(e.a)}</em><small>${esc(e.o)} ${esc(e.c)}${w?' · '+esc(w.tag):''}</small></span>`)}</li>`}).join('')}</ol>
+    <details class="more"><summary>Thai milk tea</summary><ul>${TEA.items.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></details>
+    <p class="fine">Awards and prices are from guides I found on 1 Jan 2027 and change every year. Two places have no confirmed dish or price and say so.</p></div></article>`;
+}
 const scoreLine=p=>SCORE[p]?`<p class="worth"><b class="sc">${worth(p).toFixed(1)}</b><span>/ 10 worth it · ${esc(SCORE[p][4])}</span></p>`:'';
 function rankHtml(){
   const where=p=>{for(const opt of [false,true])for(const d of REAL){const i=d.stops.findIndex(s=>s.p===p&&!!s.opt===opt);if(i>=0)return {id:d.id,i,tag:(opt?'Optional, ':'')+d.dow+' '+d.d}}
@@ -873,7 +959,7 @@ function extra(p){
   const r=RICH[p]||{},t=TIPS[p],li=a=>`<ul>${a.map(i=>`<li>${esc(i)}</li>`).join('')}</ul>`,split=s=>String(s).replace(/([.!?])\s+(?=[A-Z0-9])/g,'$1\n').split('\n').filter(Boolean);
   const triv=(x[0]?[x[0]]:[]).concat(r.trivia||[]),say=(x[2]?split(x[2]):[]).concat(r.say||[]);
   const box=(title,n,body)=>`<details class="more"><summary>${title}<span class="n">${n}</span></summary>${body}</details>`;
-  return doHtml(p)+hoursHtml(p)+(triv.length?box('Did you know',triv.length,li(triv)):'')+(say.length?box('What travellers say',say.length,li(say)):'')+
+  return doHtml(p)+hoursHtml(p)+eatHtml(p)+(triv.length?box('Did you know',triv.length,li(triv)):'')+(say.length?box('What travellers say',say.length,li(say)):'')+
     (t?box('Tips found online',split(t[0]).length,li(split(t[0]))+`<a class="src" target="_blank" rel="noopener" href="${esc(t[1])}">Source: ${esc(t[2])}</a>`):'')+realPhoto(p);
 }
 function more(p){
@@ -932,7 +1018,7 @@ function renderDeck(){
       <div><b>Grab or Bolt?</b><ul>${RIDE.items.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>
       <div><b>Flight home, Wed 6 Jan</b>Cebu Pacific 5J 5965, Don Mueang Terminal 1, leaves 21:15, lands Davao 02:50 Thu 7 Jan. Leave the hotel by 18:00.</div></div>
       <details class="more"><summary>About this map and its figures</summary><p class="fine">The map is drawn from open street data (OpenStreetMap, via Overture Maps). Dotted lines show the order of stops. The solid line is the best-pick route for the stop you are on: it follows the train line, canal or river, and is straight for walks and car rides. Times and fares come from the printed itinerary. Opening hours and last-ride times were checked online on 1 Jan 2027 where I could, and sources often differ by half an hour, so treat them as a guide and leave a margin. Routes and prices marked as added were checked online on 1 Jan 2027. Sources disagreed on several, so treat them as estimates and check at the pier, gate or app. Every travel option opens live directions in Google Maps. \u201cWhat travellers say\u201d is a summary of common feedback, not quoted reviews.</p><p class="fine"><b>Group notes:</b> every stop has a notes box where the group can post notes and photos. People you share this page with need to be signed in to Claude with Contributor access. People outside your organization need Editor access.</p></details></div></article>`+
-      rankHtml()+REAL.map(d=>`<button type="button" class="card tone-${tone('city',DAYS.indexOf(d))}" data-go="${d.id}"><div class="pad"><h3>${esc(d.title)}</h3><p class="when">${d.date}${d.id===todayId?' · today':''}</p><p class="sum">${d.stops.map(s=>esc(s.h)).join(' · ')}</p></div></button>`).join('');
+      rankHtml()+eatCard()+REAL.map(d=>`<button type="button" class="card tone-${tone('city',DAYS.indexOf(d))}" data-go="${d.id}"><div class="pad"><h3>${esc(d.title)}</h3><p class="when">${d.date}${d.id===todayId?' · today':''}</p><p class="sum">${d.stops.map(s=>esc(s.h)).join(' · ')}</p></div></button>`).join('');
     pesos();
     return;
   }
@@ -1171,7 +1257,7 @@ function start(s){
   cur=(s.cur==='all'||DAYS.some(d=>d.id===s.cur))?s.cur:(todayId||'all');
   sel=cur!=='all'&&Number.isInteger(s.sel)&&s.sel>=-1&&s.sel<day().stops.length?s.sel:-1;
   if(s.drafts&&typeof s.drafts==='object')Object.keys(s.drafts).forEach(k=>{if(typeof s.drafts[k]==='string')drafts[k]=s.drafts[k]});
-  renderTabs();renderDeck();size();initShared();netState();
+  renderTabs();renderDeck();size();initShared();netState();if(LS.get('bkk-trip-me')==1&&navigator.geolocation)meStart();
 if(!window.claude&&(location.protocol==='https:'||location.hostname==='localhost')&&'serviceWorker' in navigator){
   const l=document.createElement('link');l.rel='manifest';l.href='manifest.webmanifest';document.head.appendChild(l);
   const i=document.createElement('link');i.rel='apple-touch-icon';i.href='icon-180.png';document.head.appendChild(i);
