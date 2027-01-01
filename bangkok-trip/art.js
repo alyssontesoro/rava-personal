@@ -165,5 +165,8 @@ function svg(k,i){
   const inner=key==='city'?bg(TINT[(i||0)%TINT.length])+sun(368,26,11,C.cream)+cloud(100,22,1)+cloud(250,16,.7)+S.city():S[key]();
   return `<svg class="art" viewBox="0 0 400 132" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Illustration: ${NAME[key==='river'?'river':key]||''}">${inner}</svg>`;
 }
-return {svg,keys:Object.keys(S)};
+const TONE={home:'warm',dmk:'sky',icon:'warm',palace:'sky',watpho:'rose',watarun:'rose',river:'sky',rachini:'sky',ratchawong:'sky',ongang:'green',thipsamai:'warm',chatuchak:'sky',union:'violet',siam:'sky',yaowarat:'violet',platinum:'rose',t21:'sky',safari:'warm',pier:'green',market:'warm',goang:'rose',baiyoke:'sky',cworld:'violet',erawan:'warm',jim:'green',bacc:'violet',pattaya:'sky',ayutthaya:'warm',saket:'sky',khaosan:'violet',jodd:'violet',asiatique:'warm',mahanakhon:'warm',floating:'green',rest:'green'};
+const CITY=['warm','sky','green','rose','warm','violet','warm'];
+const tone=(k,i)=>k==='city'?CITY[(i||0)%CITY.length]:(TONE[k]||'warm');
+return {svg,tone,keys:Object.keys(S)};
 })();
