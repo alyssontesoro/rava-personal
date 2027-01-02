@@ -1,5 +1,5 @@
 /* Offline copy of the trip map. Serves the saved copy first, then refreshes it in the background when there is a connection. */
-const CACHE='bkk-trip-v11';
+const CACHE='bkk-trip-v12';
 const FILES=['./','index.html','art.js','map.js','photos.js','photos/watarun.jpg','photos/watpho.jpg','manifest.webmanifest','icon-180.png','icon-512.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES)).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==CACHE).map(x=>caches.delete(x)))).then(()=>self.clients.claim()))});
