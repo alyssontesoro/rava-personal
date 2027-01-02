@@ -718,20 +718,39 @@ const DAYS = [
   d.route=['dmk','home'];
 
   d=D['sat-2'];
+  d.title='Markets and pasalubong';
+  d.sum='Chatuchak this afternoon, a short rest, then Jodd Fairs night market.';
+  d.open=false;
+  d.route=['home','chatuchak','home','jodd','home'];
+  d.tips=[
+   {h:'Timeline',items:['Chatuchak this afternoon. It closes about 18:00.','Back to the hotel to drop the bags and rest.','19:00 leave.','19:30 to 21:30 Jodd Fairs.','Be on the MRT home by 23:00.']},
+   {h:'Budget, per person',items:['No entry fees today.','Trains to Chatuchak and back: 86 baht.','Jodd Fairs and back: about 120 baht.','About 210 baht on transport. Shopping and food are the real spend.']},
+   {h:'Pasalubong tips',items:['Chatuchak is cash and bargaining. It closes about 18:00.','Late afternoon, 4 to 5 pm, is a quiet window there.','Note the section number of any stall you want to come back to.','Pratunam Market\'s wholesale stalls are a morning thing. Wednesday morning, before the flight, is the time for it.']},
+   {h:'Done so far',items:['Breakfast: 7-Eleven toasties and meals.']}];
+  d.stops=[
+   T('chatuchak',{t:'This afternoon, until about 18:00',from:'home',note:'Open Saturday and Sunday only, so today is the day. Thousands of stalls, cash and bargaining. Have a late lunch at the market.'}),
+   T('home',{t:'After the market',h:'Rest at the hotel',from:'chatuchak',note:'Drop the shopping and cool off.',ways:[{m:'BTS',g:'transit',d:'Sukhumvit Line, Mo Chit to Ratchathewi, direct',t:'40 min · 43 baht',pick:'Direct and air-conditioned.'},{m:'Grab',g:'driving',d:'Last resort',t:'up to 1 hr',last:1}]}),
+   T('jodd',{t:'19:00 leave · 19:30 to 21:30',from:'home'}),
+   O('platinum',{t:'Optional, by the hotel',from:'home',note:'Bags, clothes and luggage, like Divisoria with air-con. Check the closing time on this card before you walk over.'}),
+   O('union',{t:'Optional, one stop past Chatuchak',from:'chatuchak'}),
+   O('t21',{t:'Or, in place of Jodd Fairs',from:'home'}),
+   O('mahanakhon',{t:'Or a sunset view, in place of the rest',from:'home'})
+  ];
+
+  d=D['sun-3'];
   d.title='Milk tea auntie, two temples, then near the hotel';
-  d.sum='The viral milk tea, Wat Arun and Wat Pho before the heat, a rest, then the temple and shrine beside the malls. Tired? Keep only the afternoon cards. Chatuchak is open only this weekend: see its optional card.';
+  d.sum='The viral milk tea, Wat Arun and Wat Pho before the heat, a rest, then the temple and shrine beside the malls. Tired? Keep only the afternoon cards.';
   d.open=false;
   d.route=['home','nid','watarun','watpho','home','pathum','erawan','cworld','home'];
   d.tips=[
-   {h:'Late start today',items:['Breakfast was 7-Eleven toasties, so the 08:00 start is gone.','Auntie Nid is listed as closing at 15:00. Go there first if you still want it today.','Wat Pho and Wat Arun work in the afternoon too. Take the ferry back from Wat Arun before about 18:00.','Chatuchak closes about 18:00 and is not open again this trip.','Dinner at CentralWorld still fits tonight.']},
    {h:'Timeline',items:['08:00 leave by canal boat.','08:40 to 09:20 Auntie Nid\'s milk tea and the Giant Swing.','09:45 to 10:45 Wat Arun.','11:00 to 12:30 Wat Pho.','12:30 to 14:00 lunch and a massage.','14:30 to 16:15 rest at the hotel.','16:30 to 17:30 Wat Pathum Wanaram and Erawan Shrine.','17:40 dinner at CentralWorld, then walk home.','Early night: Pattaya leaves at 06:30 tomorrow.']},
    {h:'Budget, per person',items:['Canal boat: 16 to 26 baht.','Milk tea: about 40 baht.','MuvMi and two ferry crossings: about 30 to 90 baht.','Wat Arun 200 baht, Wat Pho 300 baht.','Car home, split four ways: about 30 to 40 baht.','Wat Pathum Wanaram and Erawan Shrine: free.','About 650 to 700 baht each before food and the massage.']},
    {h:'More one-of-a-kind things',items:['Pak Khlong Talat flower market: a 10-minute walk south of Wat Pho. Free, and guides say it trades around the clock.','Muay Thai at Rajadamnern Stadium: guides call it a must-do. I did not confirm fight nights or prices.','A longtail boat through the Thonburi canals. I found no price.','A Thai cooking class that starts in a wet market.','Talat Noi: lanes of street art near Chinatown.']}
   ].concat([muvmi,temple].filter(Boolean));
   d.stops=[
-   {t:'08:00 leave · 08:40 to 09:20',p:'nid',h:'Auntie Nid\'s Thai milk tea',from:'home',note:'The viral milk tea auntie, about 40 baht. Listed as open 06:00 to 15:00, so go in the morning. The Giant Swing and Wat Suthat are 3 minutes away.',ways:[
+   {t:'08:00 leave · 08:40 to 09:20',p:'nid',h:'Auntie Nid\'s Thai milk tea',from:'home',note:'The viral milk tea auntie, about 40 baht. Listed as open 06:00 to 15:00, so go in the morning. The Giant Swing and Wat Suthat are 3 minutes away. I could not confirm that it opens on Sundays.',ways:[
      {m:'Canal boat',g:'transit',d:BOAT+'. Then walk about 1 km down Dinso Road to Mahannop Road, or book a MuvMi',t:'about 35 min · 16 to 26 baht',pick:'No road traffic, and the pier is beside the hotel.'},
-     {m:'Grab',g:'driving',d:'Door to door. Saturday morning roads are light',t:'about 20 min'}]},
+     {m:'Grab',g:'driving',d:'Door to door. Sunday morning roads are light',t:'about 20 min'}]},
    T('watarun',{t:'09:45 to 10:45',from:'nid',note:'Go first, while it is cooler: the climb has no shade. 200 baht. The view is back over the river and the palace.',ways:[
      {m:'MuvMi + ferry',g:'driving',d:'MuvMi tuk-tuk to Tha Tien pier, about 1.8 km and a reported 15 to 75 baht. Then the cross-river ferry, 5 to 7 baht',t:'about 20 min',pick:'Too far to walk in the sun, and the ferry lands at the temple gate.'},
      {m:'Grab',g:'driving',d:'To Tha Tien pier, then the ferry across',t:'about 20 min'},
@@ -741,7 +760,7 @@ const DAYS = [
    rest('12:30 to 14:00','Lunch and a Thai massage','Eat near Tha Tien pier, then a massage at the Wat Pho school. These are the hottest hours, so spend them indoors. Ask about pork before you order.'),
    {t:'14:30 to 16:15',p:'home',h:'Rest at the hotel',from:'watpho',note:'Shower, nap, cool off.',ways:[
      {m:'Grab',g:'driving',d:'From the Wat Pho gate on Maha Rat Road. Split four ways it costs about the same each as the boat',t:'about 30 to 45 min',pick:'Door to door after a hot morning.'},
-     {m:'Canal boat',g:'transit',d:'MuvMi to Panfa Leelard pier, about 2 km and a reported 15 to 75 baht. Then the canal boat to Pratunam Pier, 16 to 26 baht. Saturday boats stop around 19:00',t:'about 40 min'},
+     {m:'Canal boat',g:'transit',d:'MuvMi to Panfa Leelard pier, about 2 km and a reported 15 to 75 baht. Then the canal boat to Pratunam Pier, 16 to 26 baht. Sunday boats stop around 18:00',t:'about 40 min'},
      {m:'Bus',g:'transit',d:'Bus 60 toward Pratunam',t:'about 55 min'}]},
    {t:'16:30 to 17:00',p:'pathum',h:'Wat Pathum Wanaram',from:'home',note:'A quiet garden temple squeezed between Siam Paragon and CentralWorld. Free. Temples usually close around 18:00, so do not leave it late.',ways:[
      {m:'Walk',g:'walking',d:'South to CentralWorld, then west along Rama I Road, about 1.5 km',t:'about 20 min · free',pick:'Close enough to skip transport.'},
@@ -755,57 +774,33 @@ const DAYS = [
    O('palace',{t:'Optional: adds 2 hours and 500 baht',from:'home',note:'Only if you want the palace itself. 500 baht, opens about 08:30, strict dress code, the biggest crowds. Go there first, then Wat Pho next door.'}),
    O('thipsamai',{t:'Optional, evening',from:'saket'}),
    O('khaosan',{t:'Optional, evening',from:'thipsamai'}),
-   O('chatuchak',{t:'Optional, 15:30 to 18:00. Last chance',from:'home',note:'Open Saturday and Sunday only, and Sunday is now Pattaya. Late afternoon is a quiet window. Go in place of the temple and shrine near the hotel.'}),
+   O('yaowarat',{t:'Optional, evening, in place of CentralWorld',from:'home',note:'The street-food strip, at its best after dark with the neon signs on. Much of the food here is pork, so ask before you order.'}),
    O('ongang',{t:'Optional, evening. Runs Friday to Sunday',from:'home',note:'Lola\'s famous 50-baht fruit shake, canal-side street art and food stalls. Tonight is the last chance this trip.',ways:[
-     {m:'BTS + MRT',g:'transit',d:'BTS Ratchathewi to Siam, Silom Line to Sala Daeng, walk to MRT Si Lom, Blue Line to Sam Yot',via:'samyot',t:'about 40 min',pick:'No traffic, and the canal boats stop around 19:00 on Saturdays.'},
+     {m:'BTS + MRT',g:'transit',d:'BTS Ratchathewi to Siam, Silom Line to Sala Daeng, walk to MRT Si Lom, Blue Line to Sam Yot',via:'samyot',t:'about 40 min',pick:'No traffic, and the canal boats stop around 18:00 on Sundays.'},
      {m:'Grab',g:'driving',d:'Door to door in the evening',t:'about 25 min'}]})
   ];
 
-  d=D['sun-3'];
+  d=D['mon-4'];
   d.title='Pattaya day trip';
   d.sum='An early car to the Sanctuary of Truth, lunch, the beach or the viewpoint, and back by evening.';
   d.open=false;
   d.route=['home','ekkamai'];
   d.tips=[
-   {h:'Timeline',items:['06:30 leave the hotel.','09:00 to 11:30 Sanctuary of Truth.','11:30 to 13:00 lunch.','13:00 to 15:45 the beach and the viewpoint.','16:00 leave Pattaya.','About 18:30 to 19:30 back at the hotel.']},
+   {h:'Timeline',items:['06:30 leave the hotel.','09:00 to 11:30 Sanctuary of Truth.','11:30 to 13:00 lunch.','13:00 to 16:00 the beach and the viewpoint.','16:30 leave Pattaya.','About 19:00 to 19:30 back at the hotel.']},
    {h:'Budget, per person',items:['Car both ways, split four: about 600 to 900 baht, plus tolls.','Or coach and BTS both ways: about 400 baht.','Sanctuary of Truth: about 500 baht.','About 1,100 to 1,400 baht each by car, before food.']},
-   {h:'Keep it to one anchor',items:['Guides say the Sanctuary of Truth plus Koh Larn island in one day is intense. Pick one.','Nong Nooch Garden needs half a day or more. Skip it on a day trip.','On weekends and holidays the road adds 30 to 60 minutes, by one guide. Today is both, so leave Pattaya by 16:00.']}];
+   {h:'Keep it to one anchor',items:['Guides say the Sanctuary of Truth plus Koh Larn island in one day is intense. Pick one.','Nong Nooch Garden needs half a day or more. Skip it on a day trip.','On weekends and holidays the road adds 30 to 60 minutes, by one guide. Monday is neither.']}];
   d.stops=[
    {t:'06:30 leave · 09:00 to 11:30',p:'pattaya',h:'Sanctuary of Truth, Pattaya',from:'home',note:'The carved all-wood temple by the sea, about 500 baht. It opens at 08:00. Guides say to arrive early, before the tour groups.',ways:[
      {m:'Grab',g:'driving',d:'Door to door by motorway. Guides quote 1,200 to 2,200 baht a car, plus tolls. Split four ways',t:'about 2 hr',pick:'About 1.5 hours quicker each way than the coach, for roughly 150 to 250 baht more each.'},
      {m:'BTS + coach',g:'transit',d:'BTS Ratchathewi to Ekkamai, then the Roong Reuang coach from the Eastern Bus Terminal beside the station. Hourly, 144 to 155 baht. It ends at North Pattaya bus station: take a Bolt or a songthaew for the last 3 km',t:'about 3.5 hr · about 200 baht'}],
     back:[
-     {m:'Grab',g:'driving',d:'Book by 16:00. It is the last evening of the holiday weekend, so the road into Bangkok can be slow',t:'about 2 to 3 hr',pick:'Door to door after a long day.'},
-     {m:'Coach + BTS',g:'transit',d:'Hourly coach from North Pattaya bus station to Ekkamai. Sources give the last one between 21:00 and 22:00, so be on one by 18:00',t:'about 3 hr or more · about 200 baht'}]},
+     {m:'Grab',g:'driving',d:'Book by 16:30. Monday evening traffic builds as you reach Bangkok',t:'about 2 to 2.5 hr',pick:'Door to door after a long day.'},
+     {m:'Coach + BTS',g:'transit',d:'Hourly coach from North Pattaya bus station to Ekkamai. Sources give the last one between 21:00 and 22:00, so be on one by 18:00',t:'about 3 hr · about 200 baht'}]},
    rest('11:30 to 13:00','Lunch in Pattaya','I did not find a confirmed halal restaurant near the Sanctuary. Search "halal" in Google Maps, or eat seafood or vegetarian and ask about pork. South Pattaya has Indian and Middle Eastern restaurants, from my own knowledge, not checked.'),
-   rest('13:00 to 15:45','The beach and the viewpoint','Walk Pattaya Beach Road, then go up to the Pattaya viewpoint for the bay and the city sign. Both free. Koh Larn island is the other choice: ferry 30 to 40 baht each way, last boat back about 17:30 to 18:00.'),
-   rest('16:00','Head back to Bangkok','Leave by 16:00 and allow extra time for holiday traffic. Tomorrow is an easy day near the hotel.'),
+   rest('13:00 to 16:00','The beach and the viewpoint','Walk Pattaya Beach Road, then go up to the Pattaya viewpoint for the bay and the city sign. Both free. Koh Larn island is the other choice: ferry 30 to 40 baht each way, last boat back about 17:30 to 18:00.'),
+   rest('16:30','Head back to Bangkok','Leave by 16:30. Eat near the hotel and sleep early: Safari World is tomorrow.'),
    O('ayutthaya',{t:'Or, in place of Pattaya',from:'home'}),
    O('floating',{t:'Or, in place of Pattaya',from:'home'})
-  ];
-
-  d=D['mon-4'];
-  d.title='Pasalubong and markets';
-  d.sum='An easy day near the hotel: Pratunam Market early, Platinum Mall, a long rest, then Jodd Fairs night market.';
-  d.open=false;
-  d.route=['home','market','platinum','home','jodd','home'];
-  d.tips=[
-   {h:'Timeline',items:['08:00 to 09:30 Pratunam Market.','09:30 to 12:00 Platinum Mall.','12:00 to 17:30 lunch and a long rest.','18:00 leave.','18:30 to 21:00 Jodd Fairs.','Early night: Safari World leaves at 08:00 tomorrow.']},
-   {h:'Budget, per person',items:['No entry fees today.','The morning is on foot.','Jodd Fairs and back: about 120 baht.','Shopping and food are the real spend.']},
-   {h:'Pasalubong tips',items:['Chatuchak is closed on Mondays. Saturday 2 Jan is the only chance left: see the optional card on that day.','Pratunam Market\'s wholesale stalls trade from about 5 am to mid-morning. The low price usually needs about 3 pieces.','Wednesday morning is a second chance for Pratunam Market, before the flight.']}];
-  d.stops=[
-   {t:'08:00 to 09:30',p:'market',h:'Pratunam Market',from:'home',note:'The wholesale clothing market beside the hotel. Go early: the morning stalls pack up by mid-morning.',ways:[
-     {m:'Walk',g:'walking',d:'South down Ratchaprarop Road, about 500 m',t:'about 6 min · free',pick:'It is on your street.'}]},
-   T('platinum',{t:'09:30 to 12:00',from:'market',note:'Bags, clothes and luggage, like Divisoria with air-con.',ways:[
-     {m:'Walk',g:'walking',d:'Across Phetchaburi Road by the footbridge',t:'about 4 min · free',pick:'Next door.'}]}),
-   rest('12:00 to 17:30','Lunch and a long rest','Go-Ang chicken rice is 5 minutes away. Drop the bags and rest: yesterday and tomorrow are the big days.'),
-   T('jodd',{t:'18:00 leave · 18:30 to 21:00',from:'home'}),
-   O('siam',{t:'Optional, 15:30',from:'home',note:'MBK for souvenirs and bargains, Siam Paragon for the food hall. Close enough to walk home.'}),
-   O('mahanakhon',{t:'Or a sunset view at 17:00',from:'home'}),
-   O('yaowarat',{t:'Or, in place of Jodd Fairs',from:'home',note:'The street-food strip, at its best after dark with the neon signs on. Much of the food here is pork, so ask before you order.'}),
-   O('t21',{t:'Or, in place of Jodd Fairs',from:'home'}),
-   O('union',{t:'Optional',from:'home',note:'Fixed-price clothes and a cheap food court, six stops up the BTS.',ways:[
-     {m:'BTS',g:'transit',d:'Sukhumvit Line, Ratchathewi to Ha Yaek Lat Phrao, direct',t:'about 20 min',pick:'Direct, and the mall is at the station.'}]})
   ];
 
   d=D['tue-5'];
