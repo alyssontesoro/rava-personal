@@ -714,7 +714,8 @@ const DAYS = [
   const anyTip=h=>{for(const d of DAYS){const t=(d.tips||[]).find(x=>x.h===h);if(t)return t}};
   const muvmi=anyTip('MuvMi electric tuk-tuk'),temple=anyTip('Temple-day tips');
   const BOAT='Khlong Saen Saep boat from Pratunam Pier, beside the hotel, to Panfa Leelard, the last stop';
-  let d=D['fri-1'];d.stops=d.stops.filter(s=>s.p!=='icon');
+  let d=D['fri-1'];d.stops=d.stops.filter(s=>s.p!=='icon').map(s=>s.p==='cworld'?rest('Evening','Dinner and a Thai massage near the hotel','What you did: dinner at a Maldives cafe near the hotel, then a Thai massage at Jaja massage close by. I could not find either in a listing, so they have no pin.'):s);
+  d.route=['dmk','home'];
 
   d=D['sat-2'];
   d.title='Milk tea auntie, two temples, then near the hotel';
@@ -722,6 +723,7 @@ const DAYS = [
   d.open=false;
   d.route=['home','nid','watarun','watpho','home','pathum','erawan','cworld','home'];
   d.tips=[
+   {h:'Late start today',items:['Breakfast was 7-Eleven toasties, so the 08:00 start is gone.','Auntie Nid is listed as closing at 15:00. Go there first if you still want it today.','Wat Pho and Wat Arun work in the afternoon too. Take the ferry back from Wat Arun before about 18:00.','Chatuchak closes about 18:00 and is not open again this trip.','Dinner at CentralWorld still fits tonight.']},
    {h:'Timeline',items:['08:00 leave by canal boat.','08:40 to 09:20 Auntie Nid\'s milk tea and the Giant Swing.','09:45 to 10:45 Wat Arun.','11:00 to 12:30 Wat Pho.','12:30 to 14:00 lunch and a massage.','14:30 to 16:15 rest at the hotel.','16:30 to 17:30 Wat Pathum Wanaram and Erawan Shrine.','17:40 dinner at CentralWorld, then walk home.','Early night: Pattaya leaves at 06:30 tomorrow.']},
    {h:'Budget, per person',items:['Canal boat: 16 to 26 baht.','Milk tea: about 40 baht.','MuvMi and two ferry crossings: about 30 to 90 baht.','Wat Arun 200 baht, Wat Pho 300 baht.','Car home, split four ways: about 30 to 40 baht.','Wat Pathum Wanaram and Erawan Shrine: free.','About 650 to 700 baht each before food and the massage.']},
    {h:'More one-of-a-kind things',items:['Pak Khlong Talat flower market: a 10-minute walk south of Wat Pho. Free, and guides say it trades around the clock.','Muay Thai at Rajadamnern Stadium: guides call it a must-do. I did not confirm fight nights or prices.','A longtail boat through the Thonburi canals. I found no price.','A Thai cooking class that starts in a wet market.','Talat Noi: lanes of street art near Chinatown.']}
